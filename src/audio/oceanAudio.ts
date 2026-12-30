@@ -13,12 +13,8 @@ function generateNoise(ctx: AudioContext, seconds: number): AudioBuffer {
   const buf = ctx.createBuffer(2, len, ctx.sampleRate);
   for (let ch = 0; ch < 2; ch++) {
     const data = buf.getChannelData(ch);
-    // Brown noise via leaky integrator.
-    let last = 0;
     for (let i = 0; i < len; i++) {
-      const white = Math.random() * 2 - 1;
-      last = (last + 0.02 * white) / 1.02;
-      data[i] = last * 3.5;
+      data[i] = Math.random() * 2 - 1;
     }
   }
   return buf;
@@ -29,10 +25,10 @@ export function createOceanAudio(config: BeachConfig): OceanAudio {
   let state: AudioState = 'muted';
   let masterGain: GainNode | null = null;
   let surfSource: AudioBufferSourceNode | null = null;
-  let breezeSource: AudioBufferSourceNode | null = null;
   let surfLowpass: BiquadFilterNode | null = null;
+  let surfFizzFilter: BiquadFilterNode | null = null;
   let surfGain: GainNode | null = null;
-  let breezeGain: GainNode | null = null;
+  let surfFizzGain: GainNode | null = null;
   let initialized = false;
   const gainScale = config.wavePreset.audioGainScale;
 
@@ -53,16 +49,11 @@ export function createOceanAudio(config: BeachConfig): OceanAudio {
 
     const noiseBuf = generateNoise(ctx, AUDIO_CONFIG.noiseDurationSeconds);
 
-    // Surf channel.
+    // The low, filtered layer carries the body of the surf.
     surfLowpass = ctx.createBiquadFilter();
     surfLowpass.type = 'lowpass';
     surfLowpass.frequency.value = AUDIO_CONFIG.surfLowpassMinHz;
-    surfLowpass.Q.value = 0.8;
-
-    const surfBandpass = ctx.createBiquadFilter();
-    surfBandpass.type = 'bandpass';
-    surfBandpass.frequency.value = AUDIO_CONFIG.surfBandpassCenterHz;
-    surfBandpass.Q.value = AUDIO_CONFIG.surfBandpassQ;
+    surfLowpass.Q.value = 0.55;
 
     surfGain = ctx.createGain();
     surfGain.gain.value = AUDIO_CONFIG.surfRumbleBaseGain * gainScale;
@@ -71,28 +62,22 @@ export function createOceanAudio(config: BeachConfig): OceanAudio {
     surfSource.buffer = noiseBuf;
     surfSource.loop = true;
     surfSource.connect(surfLowpass);
-    surfLowpass.connect(surfBandpass);
-    surfBandpass.connect(surfGain);
+    surfLowpass.connect(surfGain);
     surfGain.connect(masterGain);
+
+    // A separate, quiet high-frequency layer adds foam only as waves break.
+    surfFizzFilter = ctx.createBiquadFilter();
+    surfFizzFilter.type = 'bandpass';
+    surfFizzFilter.frequency.value = AUDIO_CONFIG.surfBandpassCenterHz;
+    surfFizzFilter.Q.value = AUDIO_CONFIG.surfBandpassQ;
+
+    surfFizzGain = ctx.createGain();
+    surfFizzGain.gain.value = AUDIO_CONFIG.surfFizzBaseGain * gainScale;
+
+    surfSource.connect(surfFizzFilter);
+    surfFizzFilter.connect(surfFizzGain);
+    surfFizzGain.connect(masterGain);
     surfSource.start();
-
-    // Breeze channel.
-    const breezeFilter = ctx.createBiquadFilter();
-    breezeFilter.type = 'bandpass';
-    breezeFilter.frequency.value = AUDIO_CONFIG.breezeFilterHz;
-    breezeFilter.Q.value = AUDIO_CONFIG.breezeFilterQ;
-
-    breezeGain = ctx.createGain();
-    breezeGain.gain.value = AUDIO_CONFIG.breezeBaseGain * gainScale;
-
-    breezeSource = ctx.createBufferSource();
-    breezeSource.buffer = noiseBuf;
-    breezeSource.loop = true;
-    breezeSource.playbackRate.value = 0.9;
-    breezeSource.connect(breezeFilter);
-    breezeFilter.connect(breezeGain);
-    breezeGain.connect(masterGain);
-    breezeSource.start();
   }
 
   const toggle = () => {
@@ -116,21 +101,33 @@ export function createOceanAudio(config: BeachConfig): OceanAudio {
   };
 
   const update = (frame: WaveAudioFrame) => {
-    if (state !== 'active' || !ctx || !surfLowpass || !surfGain || !breezeGain) return;
+    if (
+      state !== 'active' ||
+      !ctx ||
+      !surfLowpass ||
+      !surfFizzFilter ||
+      !surfGain ||
+      !surfFizzGain
+    ) return;
 
     const now = ctx.currentTime;
     const smooth = AUDIO_CONFIG.gainSmoothingSeconds;
 
     const lpFreq = AUDIO_CONFIG.surfLowpassMinHz +
-      frame.breakerEnergy * (AUDIO_CONFIG.surfLowpassMaxHz - AUDIO_CONFIG.surfLowpassMinHz);
+      frame.swellEnergy * (AUDIO_CONFIG.surfLowpassMaxHz - AUDIO_CONFIG.surfLowpassMinHz);
     surfLowpass.frequency.setTargetAtTime(lpFreq, now, smooth);
 
     const rumble = AUDIO_CONFIG.surfRumbleBaseGain +
       frame.swellEnergy * (AUDIO_CONFIG.surfRumblePeakGain - AUDIO_CONFIG.surfRumbleBaseGain);
     surfGain.gain.setTargetAtTime(rumble * gainScale, now, smooth);
 
-    const breeze = AUDIO_CONFIG.breezeBaseGain + frame.breezeGust * AUDIO_CONFIG.breezeGustGain;
-    breezeGain.gain.setTargetAtTime(breeze * gainScale, now, smooth);
+    const fizzFrequency = AUDIO_CONFIG.surfBandpassCenterHz +
+      frame.breakerEnergy * (AUDIO_CONFIG.surfBandpassMaxHz - AUDIO_CONFIG.surfBandpassCenterHz);
+    surfFizzFilter.frequency.setTargetAtTime(fizzFrequency, now, smooth);
+
+    const fizz = AUDIO_CONFIG.surfFizzBaseGain +
+      frame.breakerEnergy * (AUDIO_CONFIG.surfFizzPeakGain - AUDIO_CONFIG.surfFizzBaseGain);
+    surfFizzGain.gain.setTargetAtTime(fizz * gainScale, now, smooth);
   };
 
   return {
@@ -139,7 +136,6 @@ export function createOceanAudio(config: BeachConfig): OceanAudio {
     update,
     dispose: () => {
       surfSource?.stop();
-      breezeSource?.stop();
       void ctx?.close();
     },
   };

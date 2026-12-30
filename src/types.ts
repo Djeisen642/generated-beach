@@ -146,6 +146,5 @@ export interface WaveAudioFrame {
   readonly swellEnergy: number;
   readonly breakerEnergy: number;
   readonly swashEnergy: number;
-  readonly breezeGust: number;
   readonly runupProgress: number;
 }

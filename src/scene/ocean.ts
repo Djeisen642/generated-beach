@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { AUDIO_CONFIG, WORLD_CONFIG } from "../constants";
+import { WORLD_CONFIG } from "../constants";
 import { sampleShorelineZ } from "../procedural/terrainHeight";
 import type { ProceduralTextureSet } from "../textures/proceduralTextures";
 import type { BeachConfig, WaveAudioFrame } from "../types";
@@ -195,21 +195,10 @@ export function createOceanSystem(
       0,
       Math.min(1, runup * 0.85 + 0.15 * swellEnergy),
     );
-    const breezeGust = Math.max(
-      0,
-      Math.min(
-        1,
-        0.5 +
-          0.35 * Math.sin(t * AUDIO_CONFIG.breezeGustFreq * Math.PI * 2) +
-          0.15 * Math.sin(t * AUDIO_CONFIG.breezeGustFreq * 2.41),
-      ),
-    );
-
     return {
       swellEnergy,
       breakerEnergy: breakEnergy,
       swashEnergy,
-      breezeGust,
       runupProgress: runup,
     };
   };

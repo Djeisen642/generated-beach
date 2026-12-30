@@ -141,24 +141,19 @@ export const PROP_LIMITS = {
 } as const;
 
 export const AUDIO_CONFIG = {
-  noiseDurationSeconds: 12,
-  masterGain: 0.32,
-  surfLowpassMinHz: 110,
-  surfLowpassMaxHz: 780,
-  surfBandpassCenterHz: 1450,
-  surfBandpassMaxHz: 2900,
-  surfBandpassQ: 0.55,
-  surfRumbleBaseGain: 0.14,
-  surfRumblePeakGain: 0.52,
-  surfFizzBaseGain: 0.04,
-  surfFizzPeakGain: 0.28,
-  breezeFilterHz: 520,
-  breezeFilterQ: 0.45,
-  breezeBaseGain: 0.032,
-  breezeGustGain: 0.045,
-  gainSmoothingSeconds: 0.18,
+  noiseDurationSeconds: 30,
+  masterGain: 0.28,
+  surfLowpassMinHz: 650,
+  surfLowpassMaxHz: 1900,
+  surfBandpassCenterHz: 1700,
+  surfBandpassMaxHz: 3400,
+  surfBandpassQ: 0.75,
+  surfRumbleBaseGain: 0.12,
+  surfRumblePeakGain: 0.4,
+  surfFizzBaseGain: 0.006,
+  surfFizzPeakGain: 0.055,
+  gainSmoothingSeconds: 0.8,
   toggleRampSeconds: 0.22,
-  breezeGustFreq: 0.11,
 } as const;
 
 export const SKY_MOOD_PRESETS: Readonly<Record<SkyMood, SkyMoodPreset>> = {
