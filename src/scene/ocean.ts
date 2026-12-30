@@ -59,7 +59,7 @@ function buildOceanGeometry(segX: number, segZ: number): THREE.BufferGeometry {
   return geo;
 }
 
-function swashShapeCpu(phaseRad: number): number {
+export function swashShapeCpu(phaseRad: number): number {
   const twoPi = Math.PI * 2;
   const c = (((phaseRad / twoPi) % 1) + 1) % 1;
   const ss = (e0: number, e1: number, v: number) => {
@@ -67,7 +67,23 @@ function swashShapeCpu(phaseRad: number): number {
     return t * t * (3 - 2 * t);
   };
   return (
-    Math.pow(Math.max(0, ss(0, 0.28, c) * (1 - ss(0.28, 0.98, c))), 0.82) * 1.48
+    Math.pow(
+      Math.max(
+        0,
+        ss(0, WORLD_CONFIG.swashPeakCycle, c) *
+          (1 - ss(WORLD_CONFIG.swashPeakCycle, 0.98, c)),
+      ),
+      WORLD_CONFIG.swashEnvelopePower,
+    ) * 1.48
+  );
+}
+
+export function swashPhaseOffsetCpu(waveNumber: number, dirX: number, dirZ: number): number {
+  const directionLength = Math.hypot(dirX, dirZ);
+  return (
+    WORLD_CONFIG.swashPeakCycle * Math.PI * 2 -
+    Math.PI / 2 -
+    waveNumber * (dirZ / directionLength) * WORLD_CONFIG.swashBreakerDistance
   );
 }
 
@@ -159,29 +175,22 @@ export function createOceanSystem(
   scene.add(mesh);
 
   const w0 = config.waves[0];
-  const w1 = config.waves[1];
   const k0 = (Math.PI * 2) / w0.wavelength;
-  const k1 = (Math.PI * 2) / w1.wavelength;
   const omega0 = w0.speed * k0;
-  const omega1 = w1.speed * k1;
   const focalX = config.camera.standingX;
   const shoreZ = sampleShorelineZ(focalX, config);
 
   const update = (t: number): WaveAudioFrame => {
     (uniforms.uTime as { value: number }).value = t;
 
-    const breakZ = shoreZ - 6.5;
+    const breakZ = shoreZ - WORLD_CONFIG.swashBreakerDistance;
     const fBreak =
       k0 * (w0.dirX * focalX + w0.dirZ * breakZ) - omega0 * t + w0.phase;
+    const phaseOffset = swashPhaseOffsetCpu(k0, w0.dirX, w0.dirZ);
     const pShore1 =
-      k0 * (w0.dirX * focalX + w0.dirZ * shoreZ) - omega0 * t + w0.phase + 1.15;
-    const pShore2 =
-      k1 * (w1.dirX * focalX + w1.dirZ * shoreZ) - omega1 * t + w1.phase + 0.85;
+      k0 * (w0.dirX * focalX + w0.dirZ * shoreZ) - omega0 * t + w0.phase + phaseOffset;
 
-    const swash = Math.min(
-      1.35,
-      swashShapeCpu(pShore1) * 0.78 + swashShapeCpu(pShore2) * 0.42 * 0.32,
-    );
+    const swash = Math.min(1.35, swashShapeCpu(pShore1) * 0.78);
     const runup = swash / 1.35;
     const swellEnergy = Math.max(0, Math.min(1, 0.5 + 0.42 * Math.sin(fBreak)));
     const breakEnergy = Math.max(

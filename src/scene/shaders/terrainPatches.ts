@@ -10,9 +10,7 @@ export function patchBeachTerrainMaterial(
   sharedTerrainUniforms: Record<string, { value: number }>,
 ): Record<string, { value: unknown }> {
   const primaryWave = config.waves[0];
-  const secondaryWave = config.waves[1];
   const primaryWaveK = (Math.PI * 2) / primaryWave.wavelength;
-  const secondaryWaveK = (Math.PI * 2) / secondaryWave.wavelength;
   const extraUniforms: Record<string, { value: unknown }> = {
     ...sharedTerrainUniforms,
     uTime: { value: 0 },
@@ -25,20 +23,7 @@ export function patchBeachTerrainMaterial(
         primaryWave.phase,
       ),
     },
-    uSwashWave1: {
-      value: new THREE.Vector4(
-        secondaryWave.dirX,
-        secondaryWave.dirZ,
-        secondaryWaveK,
-        secondaryWave.phase,
-      ),
-    },
-    uSwashOmega: {
-      value: new THREE.Vector2(
-        primaryWave.speed * primaryWaveK,
-        secondaryWave.speed * secondaryWaveK,
-      ),
-    },
+    uSwashOmega: { value: primaryWave.speed * primaryWaveK },
     uSandWetColor: {
       value: new THREE.Color(config.biomePalette.sandWarmColor).multiplyScalar(
         config.biomePalette.wetDarkening,
@@ -74,8 +59,7 @@ export function patchBeachTerrainMaterial(
       uniform float uTime;
       uniform float uSwashRunup;
       uniform vec4 uSwashWave0;
-      uniform vec4 uSwashWave1;
-      uniform vec2 uSwashOmega;
+      uniform float uSwashOmega;
       uniform vec3  uSandWetColor;
       uniform vec3  uSunDir;
       varying vec3  vTerrainWorldPos;
@@ -95,9 +79,7 @@ export function patchBeachTerrainMaterial(
         uTime,
         uSwashRunup,
         uSwashWave0,
-        uSwashOmega.x,
-        uSwashWave1,
-        uSwashOmega.y
+        uSwashOmega
       );
       float wetEdgeDistance = shoreDist - runupOffset;
       float wetness = 1.0 - smoothstep(-0.75, 2.0, wetEdgeDistance);

@@ -1,5 +1,4 @@
 import * as THREE from "three";
-import { createOceanAudio } from "./audio/oceanAudio";
 import { RENDER_CONFIG, SKY_MOODS } from "./constants";
 import { generateBeachConfig } from "./procedural/beachConfig";
 import { generateFreshSeed } from "./procedural/rng";
@@ -17,7 +16,7 @@ import {
 import { createSkySystem } from "./scene/sky";
 import "./styles.css";
 import { createProceduralTextures } from "./textures/proceduralTextures";
-import { createOverlay, renderWebGLFallback } from "./ui/overlay";
+import { renderWebGLFallback } from "./ui/overlay";
 
 const LAST_MOOD_KEY = "generated-beach:last-mood";
 
@@ -105,10 +104,6 @@ function bootstrap(): void {
     initialSize.height,
   );
   console.info(`[generated-beach] Camera position:`, camera.camera.position);
-  console.info("[generated-beach] Creating audio...");
-  const audio = createOceanAudio(config);
-  const overlay = createOverlay(overlayEl, audio.getState(), audio.toggle);
-
   let rafId = 0;
   let elapsed = 0;
   let lastNow = performance.now();
@@ -149,10 +144,9 @@ function bootstrap(): void {
 
     sky.update(elapsed);
     terrain.update(elapsed);
-    const waveFrame = ocean.update(elapsed);
+    ocean.update(elapsed);
     props.update(elapsed);
     camera.update(elapsed);
-    audio.update(waveFrame);
 
     beachRenderer.renderer.render(scene, camera.camera);
   };
@@ -166,8 +160,6 @@ function bootstrap(): void {
     window.removeEventListener("resize", handleResize);
     window.removeEventListener("orientationchange", handleResize);
     window.visualViewport?.removeEventListener("resize", handleResize);
-    overlay.dispose();
-    audio.dispose();
     props.dispose();
     ocean.dispose();
     terrain.dispose();

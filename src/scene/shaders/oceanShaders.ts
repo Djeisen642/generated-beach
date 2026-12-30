@@ -137,14 +137,12 @@ void main() {
     bitangent  += vec3(-dir.x * dir.y * qEff * kEff * amp * sinP, dir.y * kEff * amp * cosP, -dir.y * dir.y * qEff * kEff * amp * sinP);
   }
 
-  // Combine two wave periods so the shoreline surge does not repeat in lockstep.
+  // Keep shoreline run-up phase-locked to the primary incoming crest.
   float k0p = TWO_PI / uWavesA[0].w;
-  float k1p = TWO_PI / uWavesA[1].w;
   vec4 swashWave0 = vec4(uWavesA[0].xy, k0p, uWavesB[0].z);
-  vec4 swashWave1 = vec4(uWavesA[1].xy, k1p, uWavesB[1].z);
   float runupOffset = swashRunupOffset(
     x0, shoreZ, uTime, uSwashRunup,
-    swashWave0, uWavesB[0].y, swashWave1, uWavesB[1].y
+    swashWave0, uWavesB[0].y
   );
   float runupZ  = shoreZ + runupOffset;
   float behindEdge = runupZ - z0;

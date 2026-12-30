@@ -84,6 +84,10 @@ export function sampleTerrainNormal(x: number, z: number, config: BeachConfig): 
 
 // Shared GLSL — mirrored exactly from the TS above.
 export const SHARED_TERRAIN_GLSL = /* glsl */`
+const float SWASH_BREAKER_DISTANCE = ${WORLD_CONFIG.swashBreakerDistance};
+const float SWASH_PEAK_CYCLE = ${WORLD_CONFIG.swashPeakCycle};
+const float SWASH_ENVELOPE_POWER = ${WORLD_CONFIG.swashEnvelopePower};
+
 uniform float uBaseOffsetZ;
 uniform float uCoveAmp;
 uniform float uCoveFreq;
@@ -160,9 +164,9 @@ float sampleTerrainHeight(float x, float z) {
 
 float swashShape(float phaseRad) {
   float c = mod(phaseRad / 6.28318530718, 1.0);
-  float up = smoothstep(0.0, 0.28, c);
-  float down = 1.0 - smoothstep(0.28, 0.98, c);
-  return pow(max(0.0, up * down), 0.82) * 1.48;
+  float up = smoothstep(0.0, SWASH_PEAK_CYCLE, c);
+  float down = 1.0 - smoothstep(SWASH_PEAK_CYCLE, 0.98, c);
+  return pow(max(0.0, up * down), SWASH_ENVELOPE_POWER) * 1.48;
 }
 
 float swashRunupOffset(
@@ -171,17 +175,16 @@ float swashRunupOffset(
   float time,
   float maxRunup,
   vec4 wave0,
-  float omega0,
-  vec4 wave1,
-  float omega1
+  float omega0
 ) {
   vec2 samplePoint = vec2(x, shoreZ);
+  // Phase falls with time: the short high-phase segment is the onshore push.
+  float phaseOffset = SWASH_PEAK_CYCLE * 6.28318530718
+                    - 1.57079632679
+                    - wave0.z * normalize(wave0.xy).y * SWASH_BREAKER_DISTANCE;
   float phase0 = wave0.z * dot(normalize(wave0.xy), samplePoint)
-               - omega0 * time + wave0.w + 1.15;
-  float phase1 = wave1.z * dot(normalize(wave1.xy), samplePoint)
-               - omega1 * time + wave1.w + 0.85;
-  float swash = min(1.35, swashShape(phase0) * 0.78
-                         + swashShape(phase1) * 0.42 * 0.32);
+               - omega0 * time + wave0.w + phaseOffset;
+  float swash = min(1.35, swashShape(phase0) * 0.78);
   float scallop = sin(x * 0.27 + time * 0.08) * 0.32
                 + sin(x * 0.59 - time * 0.05) * 0.16;
   return swash * maxRunup + scallop * smoothstep(0.1, 0.8, swash);

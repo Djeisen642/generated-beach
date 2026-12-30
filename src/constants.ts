@@ -58,8 +58,11 @@ export const WORLD_CONFIG = {
   breakerGamma: 0.78,
   maxGerstnerSum: 0.88,
   normalSampleEpsilon: 0.25,
-  // Artistic wave speed scale — 0.52 gives natural rolling beach wave pacing
-  waveSpeedScale: 0.52,
+  swashBreakerDistance: 6.5,
+  swashPeakCycle: 0.72,
+  swashEnvelopePower: 0.55,
+  // Faster phase travel makes shoreward motion legible without raising wave height.
+  waveSpeedScale: 0.68,
 } as const;
 
 export const MESH_SEGMENTS = {

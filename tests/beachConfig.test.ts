@@ -57,6 +57,13 @@ describe('generateBeachConfig', () => {
     }
   });
 
+  it('keeps primary wave travel fast enough to read as an incoming swell', () => {
+    for (const seed of SEEDS) {
+      const primaryWave = generateBeachConfig(seed).waves[0];
+      expect(primaryWave.wavelength / primaryWave.speed).toBeLessThan(7);
+    }
+  });
+
   it('chooses a different sky mood from the previous reload', () => {
     for (const previousMood of SKY_MOODS) {
       const config = generateBeachConfig(42, previousMood);
