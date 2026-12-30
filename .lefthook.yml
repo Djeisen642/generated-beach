@@ -1,0 +1,19 @@
+pre-commit:
+  parallel: true
+  commands:
+    typecheck:
+      run: npm run typecheck
+      fail_text: "TypeScript errors — fix before committing"
+    test:
+      run: npm test
+      fail_text: "Tests failing — fix before committing"
+    lint:
+      glob: "src/**/*.ts"
+      run: npx eslint {staged_files}
+      fail_text: "ESLint errors — fix before committing"
+
+pre-push:
+  commands:
+    build:
+      run: npm run build
+      fail_text: "Build failed — fix before pushing"

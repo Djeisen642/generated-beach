@@ -1,0 +1,99 @@
+import { describe, it, expect } from 'vitest';
+import { generateBeachConfig } from '../src/procedural/beachConfig';
+import { SKY_MOODS, BEACH_BIOMES, WAVE_REGIMES } from '../src/constants';
+
+const SEEDS = [0, 1, 42, 0xdeadbeef, 0x12345678, 0xabcdef01, 999999, 0xffffffff];
+
+describe('generateBeachConfig', () => {
+  it('always produces a valid SkyMood', () => {
+    for (const seed of SEEDS) {
+      expect(SKY_MOODS).toContain(generateBeachConfig(seed).skyMood);
+    }
+  });
+
+  it('always produces a valid BeachBiome', () => {
+    for (const seed of SEEDS) {
+      expect(BEACH_BIOMES).toContain(generateBeachConfig(seed).biome);
+    }
+  });
+
+  it('always produces a valid WaveRegime', () => {
+    for (const seed of SEEDS) {
+      expect(WAVE_REGIMES).toContain(generateBeachConfig(seed).waveRegime);
+    }
+  });
+
+  it('sun direction is a unit vector above the horizon', () => {
+    for (const seed of SEEDS) {
+      const { sunDirection: d } = generateBeachConfig(seed);
+      const len = Math.hypot(d.x, d.y, d.z);
+      expect(len).toBeCloseTo(1, 2);
+      expect(d.y).toBeGreaterThan(0);
+    }
+  });
+
+  it('produces 6 wave components with positive finite amplitudes', () => {
+    for (const seed of SEEDS) {
+      const { waves } = generateBeachConfig(seed);
+      expect(waves).toHaveLength(6);
+      for (const w of waves) {
+        expect(isFinite(w.amplitude)).toBe(true);
+        expect(w.amplitude).toBeGreaterThan(0);
+        expect(isFinite(w.wavelength)).toBe(true);
+        expect(w.wavelength).toBeGreaterThan(0);
+        expect(isFinite(w.speed)).toBe(true);
+        expect(w.speed).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('Gerstner steepness sum stays below self-intersection limit', () => {
+    for (const seed of SEEDS) {
+      const { waves } = generateBeachConfig(seed);
+      const TWO_PI = Math.PI * 2;
+      const sum = waves.reduce((acc, w) => {
+        const k = TWO_PI / w.wavelength;
+        return acc + w.steepness * k * w.amplitude;
+      }, 0);
+      // maxGerstnerSum = 0.88
+      expect(sum).toBeLessThanOrEqual(0.88 + 0.001);
+    }
+  });
+
+  it('wave dirZ is always positive (shoreward)', () => {
+    for (const seed of SEEDS) {
+      for (const w of generateBeachConfig(seed).waves) {
+        expect(w.dirZ).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('prop counts are non-negative integers', () => {
+    for (const seed of SEEDS) {
+      const { props } = generateBeachConfig(seed);
+      for (const [key, val] of Object.entries(props)) {
+        expect(Number.isInteger(val), `${key} is not an integer`).toBe(true);
+        expect(val, `${key} is negative`).toBeGreaterThanOrEqual(0);
+      }
+    }
+  });
+
+  it('different seeds produce different configs', () => {
+    const configs = SEEDS.map((s) => generateBeachConfig(s));
+    const moods = configs.map((c) => c.skyMood);
+    const biomes = configs.map((c) => c.biome);
+    // Not all identical.
+    expect(new Set(moods).size).toBeGreaterThan(1);
+    expect(new Set(biomes).size).toBeGreaterThan(1);
+  });
+
+  it('same seed always produces the same config', () => {
+    const a = generateBeachConfig(777);
+    const b = generateBeachConfig(777);
+    expect(a.skyMood).toBe(b.skyMood);
+    expect(a.biome).toBe(b.biome);
+    expect(a.waveRegime).toBe(b.waveRegime);
+    expect(a.waves[0].amplitude).toBe(b.waves[0].amplitude);
+    expect(a.shoreline.coveAmplitude).toBe(b.shoreline.coveAmplitude);
+  });
+});

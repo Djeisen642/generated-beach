@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a1a2e" />
+    <meta name="description" content="A procedurally generated beach that will never be the same twice." />
+    <meta property="og:title" content="Generated Beach" />
+    <meta property="og:description" content="A unique photorealistic beach, generated just for you." />
+    <meta property="og:url" content="https://beach.jasonsuttles.dev" />
+    <title>Generated Beach</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌊</text></svg>" />
+    <style>
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body { width: 100%; height: 100%; background: #0a1a2e; overflow: hidden; }
+      #beach-canvas { display: block; width: 100dvw; height: 100dvh; touch-action: none; }
+      #beach-overlay { position: fixed; inset: 0; pointer-events: none; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <canvas id="beach-canvas"></canvas>
+      <div id="beach-overlay"></div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
