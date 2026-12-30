@@ -113,20 +113,22 @@ export function createOceanAudio(config: BeachConfig): OceanAudio {
     const now = ctx.currentTime;
     const smooth = AUDIO_CONFIG.gainSmoothingSeconds;
 
+    const swellStrength = frame.waveStrength * frame.swellEnergy;
     const lpFreq = AUDIO_CONFIG.surfLowpassMinHz +
-      frame.swellEnergy * (AUDIO_CONFIG.surfLowpassMaxHz - AUDIO_CONFIG.surfLowpassMinHz);
+      swellStrength * (AUDIO_CONFIG.surfLowpassMaxHz - AUDIO_CONFIG.surfLowpassMinHz);
     surfLowpass.frequency.setTargetAtTime(lpFreq, now, smooth);
 
     const rumble = AUDIO_CONFIG.surfRumbleBaseGain +
-      frame.swellEnergy * (AUDIO_CONFIG.surfRumblePeakGain - AUDIO_CONFIG.surfRumbleBaseGain);
+      swellStrength * (AUDIO_CONFIG.surfRumblePeakGain - AUDIO_CONFIG.surfRumbleBaseGain);
     surfGain.gain.setTargetAtTime(rumble * gainScale, now, smooth);
 
+    const breakStrength = frame.waveStrength * frame.breakerEnergy;
     const fizzFrequency = AUDIO_CONFIG.surfBandpassCenterHz +
-      frame.breakerEnergy * (AUDIO_CONFIG.surfBandpassMaxHz - AUDIO_CONFIG.surfBandpassCenterHz);
+      breakStrength * (AUDIO_CONFIG.surfBandpassMaxHz - AUDIO_CONFIG.surfBandpassCenterHz);
     surfFizzFilter.frequency.setTargetAtTime(fizzFrequency, now, smooth);
 
     const fizz = AUDIO_CONFIG.surfFizzBaseGain +
-      frame.breakerEnergy * (AUDIO_CONFIG.surfFizzPeakGain - AUDIO_CONFIG.surfFizzBaseGain);
+      breakStrength * (AUDIO_CONFIG.surfFizzPeakGain - AUDIO_CONFIG.surfFizzBaseGain);
     surfFizzGain.gain.setTargetAtTime(fizz * gainScale, now, smooth);
   };
 

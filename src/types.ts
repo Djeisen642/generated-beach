@@ -143,6 +143,7 @@ export interface BeachConfig {
 }
 
 export interface WaveAudioFrame {
+  readonly waveStrength: number;
   readonly swellEnergy: number;
   readonly breakerEnergy: number;
   readonly swashEnergy: number;

@@ -195,7 +195,9 @@ export function createOceanSystem(
       0,
       Math.min(1, runup * 0.85 + 0.15 * swellEnergy),
     );
+    const waveStrength = Math.pow(Math.min(1, w0.amplitude / 0.48), 1.5);
     return {
+      waveStrength,
       swellEnergy,
       breakerEnergy: breakEnergy,
       swashEnergy,

@@ -142,17 +142,17 @@ export const PROP_LIMITS = {
 
 export const AUDIO_CONFIG = {
   noiseDurationSeconds: 30,
-  masterGain: 0.28,
-  surfLowpassMinHz: 650,
-  surfLowpassMaxHz: 1900,
+  masterGain: 0.25,
+  surfLowpassMinHz: 320,
+  surfLowpassMaxHz: 1200,
   surfBandpassCenterHz: 1700,
   surfBandpassMaxHz: 3400,
   surfBandpassQ: 0.75,
-  surfRumbleBaseGain: 0.12,
-  surfRumblePeakGain: 0.4,
-  surfFizzBaseGain: 0.006,
-  surfFizzPeakGain: 0.055,
-  gainSmoothingSeconds: 0.8,
+  surfRumbleBaseGain: 0.01,
+  surfRumblePeakGain: 0.48,
+  surfFizzBaseGain: 0,
+  surfFizzPeakGain: 0.12,
+  gainSmoothingSeconds: 1,
   toggleRampSeconds: 0.22,
 } as const;
 
@@ -353,7 +353,7 @@ export const WAVE_REGIME_PRESETS: Readonly<Record<WaveRegime, WaveRegimePreset>>
     foamIntensity: { min: 0.55, max: 0.72 },
     swashRunup: { min: 2.2, max: 3.4 },
     swashPeriod: { min: 8.5, max: 11.5 },
-    audioGainScale: 0.72,
+    audioGainScale: 0.4,
   },
   rolling: {
     id: 'rolling',
@@ -364,7 +364,7 @@ export const WAVE_REGIME_PRESETS: Readonly<Record<WaveRegime, WaveRegimePreset>>
     foamIntensity: { min: 0.75, max: 0.95 },
     swashRunup: { min: 3.4, max: 5.0 },
     swashPeriod: { min: 7.4, max: 10.2 },
-    audioGainScale: 0.95,
+    audioGainScale: 0.7,
   },
   breezy: {
     id: 'breezy',
@@ -375,7 +375,7 @@ export const WAVE_REGIME_PRESETS: Readonly<Record<WaveRegime, WaveRegimePreset>>
     foamIntensity: { min: 0.85, max: 1.08 },
     swashRunup: { min: 3.1, max: 4.5 },
     swashPeriod: { min: 6.2, max: 8.6 },
-    audioGainScale: 1.05,
+    audioGainScale: 0.82,
   },
   swell: {
     id: 'swell',
@@ -386,6 +386,6 @@ export const WAVE_REGIME_PRESETS: Readonly<Record<WaveRegime, WaveRegimePreset>>
     foamIntensity: { min: 0.95, max: 1.2 },
     swashRunup: { min: 4.6, max: 6.4 },
     swashPeriod: { min: 8.2, max: 11.0 },
-    audioGainScale: 1.22,
+    audioGainScale: 1,
   },
 };
