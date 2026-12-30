@@ -12,7 +12,7 @@ Each page load generates a fresh cryptographic/timestamp seed that determines th
 - **Camera**: Fixed, serene eye-level shoreline viewpoint composed straight out toward the ocean — no game controls, no drag-to-look, no scroll zoom. A very subtle breathing drift (disabled under `prefers-reduced-motion`) keeps the frame gently alive like standing at the water's edge.
 - **Rendering**: Crisp full-resolution photorealistic rendering (device pixel ratio capped at `2` for smooth 60 FPS), ACES Filmic tone mapping, soft PCF shadows, and sky-baked PMREM image-based lighting.
 - **Randomization**: Every visit randomizes terrain, cove shape, props, wave conditions, and time of day / sky mood. No clutter toolbar or "New Beach" / seed URL UI in v1 — reloading naturally yields a brand-new beach.
-- **Audio**: Subtle synthesized ocean surf & breeze audio via Web Audio API, muted by default until toggled via a minimal floating button.
+- **Audio**: Experimental synthesized surf is retained in the codebase but currently disconnected from the app while its sound quality is refined; no sound button is shown.
 
 > [!NOTE]
 > All magic numbers and raw string categories will be centralized into named constants (`src/constants.ts`) and string literal union types (`src/types.ts`). Documentation for each completed feature will be added under `docs/features/` during implementation.
@@ -43,9 +43,8 @@ flowchart TD
   Textures --> Props
   EnvMap --> Props
 
-  OceanMesh -- "Live Wave Phase & Intensity" --> Audio["Web Audio Surf & Breeze Engine (oceanAudio.ts)"]
+  Audio["Optional Web Audio Engine (currently disabled)"]
   TerrainMath --> Camera["Eye-Level Shoreline Camera (camera.ts)"]
-  Overlay["Minimal Audio Toggle (overlay.ts)"] --> Audio
 ```
 
 ### Proposed Directory Layout
@@ -108,7 +107,7 @@ generated-beach/
 ## User Review Required
 
 > [!IMPORTANT]
-> **Minimal UI by design**: This is a serene living scene, not a game. There are no camera/movement controls, no "New Beach" button, no seed URL parameter, and no interaction hints. The only UI element is a subtle floating audio mute/unmute button in the corner. Refreshing the page generates a completely new beach.
+> **Minimal UI by design**: This is a serene living scene, not a game. There are no camera/movement controls, no "New Beach" button, no seed URL parameter, and no interaction hints. The experimental sound control is temporarily hidden. Refreshing the page generates a completely new beach.
 
 > [!IMPORTANT]
 > **Cloudflare Custom Domain (`beach.jasonsuttles.dev`)**: The plan targets **Cloudflare Workers with Static Assets** (`wrangler.jsonc` + `routes` custom domain) assuming `jasonsuttles.dev` is already managed on Cloudflare DNS. If you prefer Cloudflare Pages connected to Git instead, the exact same `dist/` output and `public/_headers` work out of the box (Build command: `npm run build`, Output directory: `dist`).
@@ -174,7 +173,7 @@ Centralize every numerical constant and preset table:
 - `BIOME_PALETTES`: typed `Record<BeachBiome, BiomePalette>` specifying dry sand color, wet sand darkening factor, shallow turquoise tint, deep ocean absorption color, rock tint, driftwood tint, grass tint, palm density multiplier, and headland prominence.
 - `WAVE_REGIME_PRESETS`: typed `Record<WaveRegime, WaveRegimePreset>` specifying base amplitude, swell period range, steepness range, chop intensity, wave count (`6`), foam intensity, swash run-up distance, and audio surf scaling.
 - `CAMERA_CONFIG`: eye height above terrain (`1.65` m), base FOV (`56°`), slight framing angle range toward the open ocean/cove flank, gentle pitch tilt balancing horizon (`~38–42%` from top for generous wet-sand/surf foreground + sky), and subtle breathing drift amplitude/frequency (reduced to `0` under `prefers-reduced-motion`).
-- `AUDIO_CONFIG`: buffer duration, filter cutoff ranges, master gain, swell modulation smoothing, breeze gain range.
+- `AUDIO_CONFIG`: buffer duration, filter cutoff ranges, master gain, and swell modulation smoothing.
 - `PROP_LIMITS`: min/max counts and slope/elevation/spacing constraints for rocks, headland boulders, driftwood, pebbles, shells, dune grass, palms, and distant seabirds.
 
 ---
@@ -318,14 +317,10 @@ Every prop is grounded precisely on `sampleTerrainHeight(x, z, config)` with slo
 
 ---
 
-### 10. Synthesized Ocean Surf & Breeze Audio
+### 10. Experimental Ocean Audio (Temporarily Disabled)
 
 #### [NEW] src/audio/oceanAudio.ts
-Pure Web Audio API procedural soundscape (zero external audio files):
-- Looping stereo-decorrelated brown/pink noise buffers generated once on user unlock.
-- **Surf swell channel**: Low-pass filtered rumble + band-pass frothy crest hiss whose gain and cutoff frequency track the live `WaveAudioFrame` (swell approach → breaking roar → receding foamy fizz).
-- **Coastal breeze channel**: Soft high-pass/band-pass air bed drifting slowly with randomized gusts.
-- Gracefully handles suspended autoplay contexts, starts strictly `muted`, smoothly ramps gains (`setTargetAtTime`) to prevent pops/clicks on toggle, and reports `'unsupported'` if Web Audio is unavailable.
+The Web Audio implementation is retained for further experiments, but `main.ts` does not create or update it and the sound button is hidden. Re-enable only after the surf timbre and its response to wave strength have been reviewed.
 
 ---
 
@@ -337,12 +332,11 @@ Pure Web Audio API procedural soundscape (zero external audio files):
 - Manages `ResizeObserver` and clean `dispose()`.
 
 #### [NEW] src/ui/overlay.ts & src/styles.css
-- Floating glassmorphic icon button in the corner toggling ocean audio (`aria-label`, `aria-pressed`, keyboard accessible, crisp SVG speaker icons).
-- Accessible fallback banner if WebGL is unsupported.
+- Accessible fallback banner if WebGL is unsupported. The experimental audio button is currently not mounted.
 - Clean responsive CSS using `100dvw` / `100dvh`, safe-area insets for mobile screens, and `prefers-reduced-motion` support.
 
 #### [NEW] src/main.ts
-- Orchestrates seed creation (logging seed cleanly via `console.info`), `BeachConfig` generation, renderer/sky/terrain/ocean/props/camera/audio/overlay initialization, clamped-`dt` `requestAnimationFrame` loop, `visibilitychange` handling, and cleanup on `beforeunload`.
+- Orchestrates seed creation (logging seed cleanly via `console.info`), `BeachConfig` generation, renderer/sky/terrain/ocean/props/camera initialization, clamped-`dt` `requestAnimationFrame` loop, `visibilitychange` handling, and cleanup on `beforeunload`.
 
 ---
 
@@ -388,6 +382,7 @@ During implementation, create concise documentation files inside `docs/features/
 - `docs/features/camera-framing.md`
 - `docs/features/ocean-audio.md`
 - `docs/features/cloudflare-deployment.md`
+- `docs/rendering-research.md` — source-backed notes on wave motion, water reflections, and sand texture filtering.
 
 ---
 
@@ -421,5 +416,5 @@ Confirms `wrangler.jsonc`, static asset bundling (`./dist`), headers, and route 
    - Verify waves visibly roll toward shore, shoal, crest with translucent aqua light and white breaker foam, surge up the wet sand, and recede leaving glossy wet-sand reflections.
    - Reload the page 3–4 times to confirm each visit produces a distinctly different beach (varying sky mood/sun position, cove shape, sand/water tint, wave height, rocks, driftwood, palms/grass).
    - Verify the fixed ocean-facing framing keeps the horizon well-balanced across both widescreen desktop and narrow mobile viewports, with subtle breathing drift (and static when `prefers-reduced-motion` is active).
-   - Verify the floating audio button toggles synthesized ocean surf & breeze cleanly with no clicks/pops and tracks the visual waves coming in.
+   - Keep audio controls hidden until the sound design is ready for another listening review.
    - Capture verification screenshots for the walkthrough artifact.

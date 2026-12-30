@@ -1,0 +1,30 @@
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background: #0a1a2e;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#beach-canvas {
+  display: block;
+  width: 100dvw;
+  height: 100dvh;
+  touch-action: none;
+}
+
+#beach-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
