@@ -1,10 +1,13 @@
-import * as THREE from 'three';
-import { AUDIO_CONFIG, WORLD_CONFIG } from '../constants';
-import { sampleShorelineZ } from '../procedural/terrainHeight';
-import type { ProceduralTextureSet } from '../textures/proceduralTextures';
-import type { BeachConfig, WaveAudioFrame } from '../types';
-import type { QualityProfile } from './deviceProfile';
-import { OCEAN_FRAGMENT_SHADER, OCEAN_VERTEX_SHADER } from './shaders/oceanShaders';
+import * as THREE from "three";
+import { AUDIO_CONFIG, WORLD_CONFIG } from "../constants";
+import { sampleShorelineZ } from "../procedural/terrainHeight";
+import type { ProceduralTextureSet } from "../textures/proceduralTextures";
+import type { BeachConfig, WaveAudioFrame } from "../types";
+import type { QualityProfile } from "./deviceProfile";
+import {
+  OCEAN_FRAGMENT_SHADER,
+  OCEAN_VERTEX_SHADER,
+} from "./shaders/oceanShaders";
 
 export interface OceanSystem {
   readonly mesh: THREE.Mesh;
@@ -16,8 +19,8 @@ function buildOceanGeometry(segX: number, segZ: number): THREE.BufferGeometry {
   const vertCount = (segX + 1) * (segZ + 1);
   const positions = new Float32Array(vertCount * 3);
   const halfW = WORLD_CONFIG.oceanWidth * 0.5;
-  const minZ  = WORLD_CONFIG.oceanMinZ;
-  const maxZ  = WORLD_CONFIG.oceanMaxZ;
+  const minZ = WORLD_CONFIG.oceanMinZ;
+  const maxZ = WORLD_CONFIG.oceanMaxZ;
 
   let ptr = 0;
   for (let iz = 0; iz <= segZ; iz++) {
@@ -29,8 +32,10 @@ function buildOceanGeometry(segX: number, segZ: number): THREE.BufferGeometry {
     for (let ix = 0; ix <= segX; ix++) {
       const vx = ix / segX;
       const sx = Math.sign(vx * 2 - 1) * Math.pow(Math.abs(vx * 2 - 1), 1.55);
-      const x  = sx * halfW;
-      positions[ptr] = x; positions[ptr + 1] = 0; positions[ptr + 2] = z;
+      const x = sx * halfW;
+      positions[ptr] = x;
+      positions[ptr + 1] = 0;
+      positions[ptr + 2] = z;
       ptr += 3;
     }
   }
@@ -48,7 +53,7 @@ function buildOceanGeometry(segX: number, segZ: number): THREE.BufferGeometry {
   }
 
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
   geo.setIndex(indices);
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, -240), 760);
   return geo;
@@ -61,7 +66,9 @@ function swashShapeCpu(phaseRad: number): number {
     const t = Math.max(0, Math.min(1, (v - e0) / (e1 - e0)));
     return t * t * (3 - 2 * t);
   };
-  return Math.pow(Math.max(0, ss(0, 0.28, c) * (1 - ss(0.28, 0.98, c))), 0.82) * 1.48;
+  return (
+    Math.pow(Math.max(0, ss(0, 0.28, c) * (1 - ss(0.28, 0.98, c))), 0.82) * 1.48
+  );
 }
 
 export function createOceanSystem(
@@ -74,17 +81,19 @@ export function createOceanSystem(
   const geo = buildOceanGeometry(profile.oceanSegX, profile.oceanSegZ);
   const { skyPreset, biomePalette } = config;
 
-  // Build per-channel absorption from shallow water colour.
-  // Red absorbed ~3.5x faster than blue, giving the teal-to-deep-blue gradient.
-  const shallowCol = new THREE.Color(biomePalette.waterShallowColor);
-  const absorb = new THREE.Vector3(
-    Math.max(0.4, 1.0 - shallowCol.r) * 1.8,
-    Math.max(0.1, 1.0 - shallowCol.g) * 0.75,
-    Math.max(0.05, 1.0 - shallowCol.b) * 0.5,
-  );
-  const scatter = new THREE.Color(biomePalette.waterMidColor);
+  // Fixed per-channel Beer-Lambert absorption coefficients for realistic ocean color.
+  // Red light absorbed fastest (1.6), green moderate (0.65), blue slowest (0.42)
+  // This creates the natural teal→turquoise→deep blue gradient.
+  const absorb = new THREE.Vector3(1.6, 0.65, 0.42);
 
-  const wavesA = config.waves.map((w) => new THREE.Vector4(w.dirX, w.dirZ, w.amplitude, w.wavelength));
+  // Scatter color: use the shallow water color as the in-scattering contribution
+  const scatter = new THREE.Color(
+    biomePalette.waterShallowColor,
+  ).multiplyScalar(0.35);
+
+  const wavesA = config.waves.map(
+    (w) => new THREE.Vector4(w.dirX, w.dirZ, w.amplitude, w.wavelength),
+  );
   const wavesB = config.waves.map((w) => {
     const k0 = (Math.PI * 2) / w.wavelength;
     return new THREE.Vector3(w.steepness, w.speed * k0, w.phase);
@@ -92,44 +101,56 @@ export function createOceanSystem(
 
   const uniforms: Record<string, { value: unknown }> = {
     ...sharedTerrainUniforms,
-    uTime:            { value: 0 },
-    uSwashRunup:      { value: config.swashRunup },
-    uFoamIntensity:   { value: config.foamIntensity },
-    uGravity:         { value: WORLD_CONFIG.gravity },
-    uBreakerGamma:    { value: WORLD_CONFIG.breakerGamma },
-    uWavesA:          { value: wavesA },
-    uWavesB:          { value: wavesB },
-    uSunDir:          { value: new THREE.Vector3(config.sunDirection.x, config.sunDirection.y, config.sunDirection.z).normalize() },
-    uZenithColor:     { value: new THREE.Color(skyPreset.zenithColor) },
-    uHorizonColor:    { value: new THREE.Color(skyPreset.horizonColor) },
-    uSunColor:        { value: new THREE.Color(skyPreset.sunColor) },
-    uCloudLitColor:   { value: new THREE.Color(skyPreset.cloudLitColor) },
-    uCloudShadowColor:{ value: new THREE.Color(skyPreset.cloudShadowColor) },
-    uHazeColor:       { value: new THREE.Color(skyPreset.hazeColor) },
-    uCloudCoverage:   { value: config.cloudCoverage },
-    uTurbidity:       { value: skyPreset.turbidity },
-    uMieStrength:     { value: skyPreset.mieStrength },
-    uSunDiscGlow:     { value: skyPreset.sunDiscGlow },
-    uFogDensity:      { value: skyPreset.fogDensity },
-    uWindDir:         { value: new THREE.Vector2(config.windDirection.x, config.windDirection.z) },
-    uAbsorb:          { value: absorb },
-    uScatter:         { value: scatter },
-    uSssColor:        { value: new THREE.Color(biomePalette.sssColor) },
-    uSandTint:        { value: new THREE.Color(biomePalette.sandDryColor).multiplyScalar(biomePalette.wetDarkening) },
-    uFoamTex:         { value: textures.foam },
+    uTime: { value: 0 },
+    uSwashRunup: { value: config.swashRunup },
+    uFoamIntensity: { value: config.foamIntensity },
+    uGravity: { value: WORLD_CONFIG.gravity },
+    uBreakerGamma: { value: WORLD_CONFIG.breakerGamma },
+    uWavesA: { value: wavesA },
+    uWavesB: { value: wavesB },
+    uSunDir: {
+      value: new THREE.Vector3(
+        config.sunDirection.x,
+        config.sunDirection.y,
+        config.sunDirection.z,
+      ).normalize(),
+    },
+    uZenithColor: { value: new THREE.Color(skyPreset.zenithColor) },
+    uHorizonColor: { value: new THREE.Color(skyPreset.horizonColor) },
+    uSunColor: { value: new THREE.Color(skyPreset.sunColor) },
+    uCloudLitColor: { value: new THREE.Color(skyPreset.cloudLitColor) },
+    uCloudShadowColor: { value: new THREE.Color(skyPreset.cloudShadowColor) },
+    uHazeColor: { value: new THREE.Color(skyPreset.hazeColor) },
+    uCloudCoverage: { value: config.cloudCoverage },
+    uTurbidity: { value: skyPreset.turbidity },
+    uMieStrength: { value: skyPreset.mieStrength },
+    uSunDiscGlow: { value: skyPreset.sunDiscGlow },
+    uFogDensity: { value: skyPreset.fogDensity },
+    uWindDir: {
+      value: new THREE.Vector2(config.windDirection.x, config.windDirection.z),
+    },
+    uAbsorb: { value: absorb },
+    uScatter: { value: scatter },
+    uSssColor: { value: new THREE.Color(biomePalette.sssColor) },
+    uSandTint: {
+      value: new THREE.Color(biomePalette.sandDryColor).multiplyScalar(
+        biomePalette.wetDarkening,
+      ),
+    },
+    uFoamTex: { value: textures.foam },
   };
 
   const material = new THREE.ShaderMaterial({
-    vertexShader:   OCEAN_VERTEX_SHADER,
+    vertexShader: OCEAN_VERTEX_SHADER,
     fragmentShader: OCEAN_FRAGMENT_SHADER,
     uniforms,
     transparent: true,
-    depthWrite:  true,
+    depthWrite: true,
     side: THREE.FrontSide,
   });
 
   const mesh = new THREE.Mesh(geo, material);
-  mesh.name = 'ocean-waves';
+  mesh.name = "ocean-waves";
   mesh.frustumCulled = false;
   mesh.renderOrder = 2;
   scene.add(mesh);
@@ -146,27 +167,56 @@ export function createOceanSystem(
   const update = (t: number): WaveAudioFrame => {
     (uniforms.uTime as { value: number }).value = t;
 
-    const breakZ  = shoreZ - 6.5;
-    const fBreak  = k0 * (w0.dirX * focalX + w0.dirZ * breakZ) - omega0 * t + w0.phase;
-    const pShore1 = k0 * (w0.dirX * focalX + w0.dirZ * shoreZ) - omega0 * t + w0.phase + 1.15;
-    const pShore2 = k1 * (w1.dirX * focalX + w1.dirZ * shoreZ) - omega1 * t + w1.phase + 0.85;
+    const breakZ = shoreZ - 6.5;
+    const fBreak =
+      k0 * (w0.dirX * focalX + w0.dirZ * breakZ) - omega0 * t + w0.phase;
+    const pShore1 =
+      k0 * (w0.dirX * focalX + w0.dirZ * shoreZ) - omega0 * t + w0.phase + 1.15;
+    const pShore2 =
+      k1 * (w1.dirX * focalX + w1.dirZ * shoreZ) - omega1 * t + w1.phase + 0.85;
 
-    const swash       = Math.min(1.35, swashShapeCpu(pShore1) * 0.78 + swashShapeCpu(pShore2) * 0.42 * 0.32);
-    const runup       = swash / 1.35;
+    const swash = Math.min(
+      1.35,
+      swashShapeCpu(pShore1) * 0.78 + swashShapeCpu(pShore2) * 0.42 * 0.32,
+    );
+    const runup = swash / 1.35;
     const swellEnergy = Math.max(0, Math.min(1, 0.5 + 0.42 * Math.sin(fBreak)));
-    const breakEnergy = Math.max(0, Math.min(1, Math.pow(Math.max(0, Math.sin(fBreak)), 2) * 0.78 + runup * 0.34));
-    const swashEnergy = Math.max(0, Math.min(1, runup * 0.85 + 0.15 * swellEnergy));
-    const breezeGust  = Math.max(0, Math.min(1,
-      0.5 + 0.35 * Math.sin(t * AUDIO_CONFIG.breezeGustFreq * Math.PI * 2)
-          + 0.15 * Math.sin(t * AUDIO_CONFIG.breezeGustFreq * 2.41),
-    ));
+    const breakEnergy = Math.max(
+      0,
+      Math.min(
+        1,
+        Math.pow(Math.max(0, Math.sin(fBreak)), 2) * 0.78 + runup * 0.34,
+      ),
+    );
+    const swashEnergy = Math.max(
+      0,
+      Math.min(1, runup * 0.85 + 0.15 * swellEnergy),
+    );
+    const breezeGust = Math.max(
+      0,
+      Math.min(
+        1,
+        0.5 +
+          0.35 * Math.sin(t * AUDIO_CONFIG.breezeGustFreq * Math.PI * 2) +
+          0.15 * Math.sin(t * AUDIO_CONFIG.breezeGustFreq * 2.41),
+      ),
+    );
 
-    return { swellEnergy, breakerEnergy: breakEnergy, swashEnergy, breezeGust, runupProgress: runup };
+    return {
+      swellEnergy,
+      breakerEnergy: breakEnergy,
+      swashEnergy,
+      breezeGust,
+      runupProgress: runup,
+    };
   };
 
   return {
     mesh,
     update,
-    dispose: () => { geo.dispose(); material.dispose(); },
+    dispose: () => {
+      geo.dispose();
+      material.dispose();
+    },
   };
 }

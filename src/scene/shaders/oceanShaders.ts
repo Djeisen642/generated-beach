@@ -1,7 +1,7 @@
-import { SHARED_TERRAIN_GLSL } from '../../procedural/terrainHeight';
-import { SKY_MATH_GLSL } from './skyShaders';
+import { SHARED_TERRAIN_GLSL } from "../../procedural/terrainHeight";
+import { SKY_MATH_GLSL } from "./skyShaders";
 
-export const OCEAN_VERTEX_SHADER = /* glsl */`
+export const OCEAN_VERTEX_SHADER = /* glsl */ `
 uniform float uTime;
 uniform float uSwashRunup;
 uniform float uGravity;
@@ -189,7 +189,7 @@ void main() {
 }
 `;
 
-export const OCEAN_FRAGMENT_SHADER = /* glsl */`
+export const OCEAN_FRAGMENT_SHADER = /* glsl */ `
 uniform float uTime;
 uniform vec3  uSunDir;
 uniform vec3  uZenithColor;
@@ -276,9 +276,10 @@ void main() {
   float NdotV  = max(dot(N, viewDir), 0.0);
   float NdotL  = max(dot(N, sunDir), 0.0);
 
-  // Schlick Fresnel — F0 = 0.02 for water.
+  // Schlick Fresnel — F0 = 0.02 for water, but reduce reflection strength overall
   float fresnel = 0.02 + 0.98 * pow(1.0 - NdotV, 5.0);
-  float reflMix = clamp(fresnel * 0.82 + 0.02, 0.02, 0.88);
+  // Clamp reflection mix much lower — real water shows more transmission than reflection at most angles
+  float reflMix = clamp(fresnel * 0.4 + 0.01, 0.01, 0.65);
 
   // Sky reflection (evaluates same sky shader along reflected ray).
   vec3 reflDir = reflect(-viewDir, N);
@@ -296,11 +297,11 @@ void main() {
   vec3  sunGlint = uSunColor * (specHard + specSoft) * (0.3 + 0.7 * detailFade);
 
   // Beer-Lambert volumetric absorption with SEPARATE RGB rates.
-  // Red absorbed at 1.0x, green at 0.42x, blue at 0.28x  → teal/emerald shallows.
-  float viewDepth = vDepth / max(0.22, NdotV);
+  // Red absorbed at 1.6, green at 0.65, blue at 0.42 → teal/emerald shallows.
+  float viewDepth = vDepth / max(0.28, NdotV);
   vec3  trans     = exp(-uAbsorb * viewDepth);
-  // Add scatter towards shallows (subsurface colour contribution).
-  vec3  scatter   = uScatter * (1.0 - exp(-uAbsorb * viewDepth * 0.5));
+  // Scatter contribution - brightens shallow water with the biome tint
+  vec3  scattered = uScatter * (1.0 - exp(-viewDepth * 0.8));
 
   // Animated caustics on the seabed.
   float cA = skyNoise(vWorldPos.xz * 3.5 + vec2(uTime * 0.18, -uTime * 0.14));
@@ -309,9 +310,10 @@ void main() {
 
   // Seabed colour: sand visible through shallow water, absorbed to deep blue.
   vec3 sandSeen = uSandTint * (0.65 + 0.42 * caustics);
-  // Transmitted colour blends sand→scatter as depth increases.
-  vec3 transmitted = mix(sandSeen, scatter, clamp(1.0 - trans.g, 0.0, 1.0));
-  transmitted *= mix(0.55, 1.1, NdotL * 0.6 + 0.4);
+  // Transmitted colour blends sand→scatter→deep absorption as depth increases.
+  vec3 transmitted = mix(sandSeen, scattered, smoothstep(0.05, 1.5, vDepth));
+  transmitted = transmitted * trans + scattered * 0.4;
+  transmitted *= mix(0.60, 1.15, NdotL * 0.65 + 0.35);
 
   // SSS — translucent aqua glow on backlit thin crests.
   float backLight = pow(clamp(dot(viewDir, -sunDir + N * 0.35), 0.0, 1.0), 3.2);
@@ -321,7 +323,7 @@ void main() {
   transmitted    += uSssColor * sss * 0.55;
 
   vec3 color = mix(transmitted, skyRefl, reflMix);
-  color += sunGlint * (0.5 + 0.5 * fresnel);
+  color += sunGlint * (0.35 + 0.25 * fresnel);  // Reduce sun glint intensity
 
   // ── FOAM ──────────────────────────────────────────────────────────────────
   // Foam sits on the BACK of the crest and advects shoreward with the surge.
