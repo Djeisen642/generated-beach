@@ -73,13 +73,24 @@ vec3 evaluateSky(
   float glow = pow(sunDot, 32.0) * 0.4 * sunDiscGlow;
   sky += sunColor * (disc + glow);
 
-  // Procedural clouds.
-  vec2 cloudUv = d.xz / max(d.y + 0.08, 0.08) * 0.012 + windDir * time * 0.0028;
-  float rawCloud = cloudFbm(cloudUv * 3.5);
-  float cloudMask = smoothstep(1.0 - cloudCoverage, 1.0, rawCloud) * clamp(d.y * 4.5, 0.0, 1.0);
+  // Spherical coordinates keep cloud features at a useful scale across the dome.
+  vec2 cloudUv = vec2(atan(d.z, d.x), asin(clamp(d.y, -1.0, 1.0)));
+  cloudUv *= vec2(1.8, 7.0);
+  cloudUv += vec2(
+    windDir.x * 2.2 + windDir.y * 0.9,
+    windDir.y * 1.7 - windDir.x * 0.6
+  );
+  cloudUv += windDir * time * 0.012;
+
+  float broadCloud = cloudFbm(cloudUv);
+  float cloudDetail = cloudFbm(cloudUv * 3.1 + vec2(13.7, -8.2));
+  float cloudShape = broadCloud + (cloudDetail - 0.5) * 0.16;
+  float cloudThreshold = 0.68 - cloudCoverage * 0.42;
+  float cloudMask = smoothstep(cloudThreshold, cloudThreshold + 0.19, cloudShape)
+                  * smoothstep(-0.025, 0.16, d.y);
   float sunOnCloud = max(0.0, dot(normalize(d + sunDir * 0.4), sunDir));
   vec3 cloudColor = mix(cloudShadowColor, cloudLitColor, 0.4 + 0.6 * sunOnCloud);
-  sky = mix(sky, cloudColor, cloudMask * 0.88);
+  sky = mix(sky, cloudColor, cloudMask * 0.92);
 
   // Anti-banding dither.
   float dither = (skyNoise(d.xz * 180.0 + time * 2.3) - 0.5) * 0.004;

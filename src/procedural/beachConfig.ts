@@ -119,8 +119,6 @@ function buildProps(rng: SeededRng, palmDensity: number): PropBudget {
   const maxPalms = Math.round(PROP_LIMITS.palms.max * palmDensity);
   return {
     headlandBoulderCount: rng.int(PROP_LIMITS.headlandBoulders.min, PROP_LIMITS.headlandBoulders.max),
-    shoreRockCount: rng.int(PROP_LIMITS.shoreRocks.min, PROP_LIMITS.shoreRocks.max),
-    driftwoodCount: rng.int(PROP_LIMITS.driftwood.min, PROP_LIMITS.driftwood.max),
     pebbleCount: rng.int(PROP_LIMITS.pebbles.min, PROP_LIMITS.pebbles.max),
     shellCount: rng.int(PROP_LIMITS.shells.min, PROP_LIMITS.shells.max),
     grassTuftCount: rng.int(PROP_LIMITS.grassTufts.min, PROP_LIMITS.grassTufts.max),
@@ -129,16 +127,18 @@ function buildProps(rng: SeededRng, palmDensity: number): PropBudget {
   };
 }
 
-function buildCamera(rng: SeededRng, sunAzimuthDeg: number): CameraFraming {
+function buildCamera(rng: SeededRng): CameraFraming {
   const standingX = rng.range(CAMERA_CONFIG.standingXRange.min, CAMERA_CONFIG.standingXRange.max);
   const standingZOffsetFromShore = rng.range(
     CAMERA_CONFIG.standingZOffsetRange.min,
     CAMERA_CONFIG.standingZOffsetRange.max,
   );
-  const sunBiasDeg = Math.max(-7, Math.min(7, -sunAzimuthDeg * 0.14));
   const yawDeg = Math.max(
     CAMERA_CONFIG.yawRangeDeg.min,
-    Math.min(CAMERA_CONFIG.yawRangeDeg.max, sunBiasDeg + rng.range(-9, 9)),
+    Math.min(
+      CAMERA_CONFIG.yawRangeDeg.max,
+      rng.range(CAMERA_CONFIG.yawRangeDeg.min, CAMERA_CONFIG.yawRangeDeg.max),
+    ),
   );
   const pitchDeg = rng.range(CAMERA_CONFIG.pitchRangeDeg.min, CAMERA_CONFIG.pitchRangeDeg.max);
   return {
@@ -150,10 +150,16 @@ function buildCamera(rng: SeededRng, sunAzimuthDeg: number): CameraFraming {
   };
 }
 
-export function generateBeachConfig(seed: number): BeachConfig {
+export function generateBeachConfig(
+  seed: number,
+  previousMood?: BeachConfig['skyMood'],
+): BeachConfig {
   const rng = createRng(seed);
 
-  const skyMood = rng.pick(SKY_MOODS);
+  const moodChoices = previousMood
+    ? SKY_MOODS.filter((mood) => mood !== previousMood)
+    : SKY_MOODS;
+  const skyMood = rng.pick(moodChoices);
   const biome = rng.pick(BEACH_BIOMES);
   const waveRegime = rng.pick(WAVE_REGIMES);
 
@@ -161,12 +167,19 @@ export function generateBeachConfig(seed: number): BeachConfig {
   const biomePalette = BIOME_PALETTES[biome];
   const wavePreset = WAVE_REGIME_PRESETS[waveRegime];
 
+  const camera = buildCamera(rng);
   const sunElevationDeg = rng.range(skyPreset.sunElevationDeg.min, skyPreset.sunElevationDeg.max);
-  let sunAzimuthDeg = rng.range(skyPreset.sunAzimuthDeg.min, skyPreset.sunAzimuthDeg.max);
-  if (Math.abs(sunAzimuthDeg) < 9) sunAzimuthDeg = sunAzimuthDeg >= 0 ? 11 : -11;
+  const cameraHeadingDeg = -camera.yawRad / DEG_TO_RAD;
+  const sunAzimuthDeg = Math.max(
+    skyPreset.sunAzimuthDeg.min,
+    Math.min(
+      skyPreset.sunAzimuthDeg.max,
+      cameraHeadingDeg + rng.range(-12, 12),
+    ),
+  );
   const sunDirection = computeSunDirection(sunElevationDeg, sunAzimuthDeg);
 
-  const baseWaveAngleRad = rng.range(-10, 10) * DEG_TO_RAD;
+  const baseWaveAngleRad = camera.yawRad + rng.range(-4, 4) * DEG_TO_RAD;
   const windAngleRad = baseWaveAngleRad + rng.range(-24, 24) * DEG_TO_RAD;
   const windDirection: Vec2 = { x: Math.sin(windAngleRad), z: Math.cos(windAngleRad) };
 
@@ -188,6 +201,6 @@ export function generateBeachConfig(seed: number): BeachConfig {
     foamIntensity: rng.range(wavePreset.foamIntensity.min, wavePreset.foamIntensity.max),
     shoreline: buildShoreline(rng, biomePalette.headlandProminence),
     props: buildProps(rng, biomePalette.palmDensity),
-    camera: buildCamera(rng, sunAzimuthDeg),
+    camera,
   };
 }

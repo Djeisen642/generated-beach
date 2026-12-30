@@ -54,14 +54,6 @@ vec2 shoreNormal(float x) {
   return normalize(vec2(-dzdx, 1.0));
 }
 
-// Asymmetric swash: quick uprush, long drain.
-float swashShape(float phaseRad) {
-  float c = mod(phaseRad / TWO_PI, 1.0);
-  float up   = smoothstep(0.0,  0.28, c);
-  float down = 1.0 - smoothstep(0.28, 0.98, c);
-  return pow(max(0.0, up * down), 0.82) * 1.48;
-}
-
 void main() {
   vec4 baseWorld = modelMatrix * vec4(position, 1.0);
   float x0 = baseWorld.x;
@@ -91,6 +83,10 @@ void main() {
     float Q    = uWavesB[i].x;
     float omega = uWavesB[i].y;
     float ph0  = uWavesB[i].z;
+    float groupPhase = k0 * 0.2 * dot(dir0, vec2(x0, z0))
+                     - omega * 0.1 * uTime + ph0 * 0.5;
+    float groupEnvelope = 1.0 + 0.12 * sin(groupPhase)
+                        + 0.05 * sin(groupPhase * 0.67 + 1.4);
 
     float L  = solveShallowWavelength(L0, max(stillDepth, 0.08));
     float cR = clamp(L / L0, 0.28, 1.0);
@@ -100,7 +96,7 @@ void main() {
     vec2  dir  = normalize(mix(dir0, sNorm, refW));
 
     float ks       = (stillDepth > 0.02) ? shoalingCoeff(L0, L, stillDepth) : 1.0;
-    float shoaledA = A0 * ks * farAtten;
+    float shoaledA = A0 * ks * farAtten * groupEnvelope;
 
     // McCowan breaking criterion (H/h >= gamma).
     float totalH   = 2.0 * shoaledA;
@@ -141,11 +137,16 @@ void main() {
     bitangent  += vec3(-dir.x * dir.y * qEff * kEff * amp * sinP, dir.y * kEff * amp * cosP, -dir.y * dir.y * qEff * kEff * amp * sinP);
   }
 
-  // Swash run-up.
+  // Combine two wave periods so the shoreline surge does not repeat in lockstep.
   float k0p = TWO_PI / uWavesA[0].w;
-  float sw  = swashShape(k0p * dot(normalize(uWavesA[0].xy), vec2(x0, shoreZ)) - uWavesB[0].y * uTime + uWavesB[0].z + 1.15);
-  float scallop = sin(x0 * 0.27 + uTime * 0.08) * 0.32 + sin(x0 * 0.59 - uTime * 0.05) * 0.16;
-  float runupZ  = shoreZ + sw * uSwashRunup + scallop * smoothstep(0.1, 0.8, sw);
+  float k1p = TWO_PI / uWavesA[1].w;
+  vec4 swashWave0 = vec4(uWavesA[0].xy, k0p, uWavesB[0].z);
+  vec4 swashWave1 = vec4(uWavesA[1].xy, k1p, uWavesB[1].z);
+  float runupOffset = swashRunupOffset(
+    x0, shoreZ, uTime, uSwashRunup,
+    swashWave0, uWavesB[0].y, swashWave1, uWavesB[1].y
+  );
+  float runupZ  = shoreZ + runupOffset;
   float behindEdge = runupZ - z0;
   float heightOk   = 1.0 - smoothstep(0.28, 0.78, terrainH);
   float inSwash    = smoothstep(-0.25, 0.35, behindEdge) * smoothstep(-8.0, -0.4, shoreDist) * heightOk;
@@ -205,6 +206,7 @@ uniform float uSunDiscGlow;
 uniform float uFogDensity;
 uniform vec2  uWindDir;
 uniform float uFoamIntensity;
+uniform vec2 uWaveDirection;
 
 // Per-channel Beer-Lambert absorption — red absorbed fastest, giving teal shallows.
 uniform vec3  uAbsorb;
@@ -330,14 +332,20 @@ void main() {
   // Pattern: Worley cellular bubbles, NOT smooth value-noise blobs.
 
   // Foam UVs drift shoreward with the wave, anchoring bubbles to the crest.
-  float waveAdvect = uTime * 0.06;
-  vec2 foamUvA = vWorldPos.xz * 1.2  + vec2(waveAdvect * 0.8, waveAdvect);
-  vec2 foamUvB = vWorldPos.xz * 2.6  - vec2(waveAdvect * 0.5, waveAdvect * 1.1);
-  vec2 foamUvC = vWorldPos.xz * 6.0  + vec2(-waveAdvect * 0.3, waveAdvect * 0.6);
+  float waveAdvect = uTime * 0.018;
+  vec2 foamDrift = -normalize(uWaveDirection) * waveAdvect;
+  vec2 foamUvA = vWorldPos.xz * 1.2 + foamDrift;
+  vec2 foamUvB = vWorldPos.xz * 2.6 + foamDrift * 0.68;
+  vec2 foamUvC = vWorldPos.xz * 6.0 + foamDrift * 0.35;
 
   float bubbles  = bubblePattern(foamUvA);
   float bubbles2 = bubblePattern(foamUvB * vec2(0.9, 1.1));
   float fine     = skyNoise(foamUvC) * 0.5 + skyNoise(foamUvC * 1.8) * 0.5;
+  vec2 breakerUv = vWorldPos.xz * vec2(0.12, 0.07)
+                 - normalize(uWaveDirection) * uTime * 0.008;
+  float breakerField = skyNoise(breakerUv) * 0.65
+                     + skyNoise(breakerUv * 2.3 + vec2(9.2, -4.7)) * 0.35;
+  float breakerPatch = smoothstep(0.4, 0.72, breakerField);
 
   // Foam texture from sampler (fine detail).
   vec3  ftex  = texture2D(uFoamTex, foamUvA * 0.5).rgb;
@@ -347,13 +355,15 @@ void main() {
   // Breaking wave foam — back of crest, Worley bubble structure.
   // Threshold: foam only where vFoamBack is high (back face) AND bubbles present.
   float crestFoamRaw = vFoamBack * bubbles * (0.6 + 0.4 * foamDetail);
+  crestFoamRaw *= mix(0.18, 1.0, breakerPatch);
   // Add extra foam at Jacobian fold (surface crumbling).
   crestFoamRaw += vWaveFold * bubbles2 * 0.5;
-  float crestFoam = smoothstep(0.28, 0.72, crestFoamRaw) * uFoamIntensity;
+  float crestFoam = smoothstep(0.22, 0.58, crestFoamRaw) * uFoamIntensity;
 
   // Shore swash foam — advects up and drains back with surge.
   float jitter     = vRunupOffset + (fine - 0.5) * 1.1;
   float boreLip    = exp(-pow((jitter - 0.2) / 0.3, 2.0)) * vSwashMask * uFoamIntensity;
+  boreLip         *= mix(0.55, 1.0, breakerPatch);
   boreLip         *= smoothstep(0.2, 0.6, bubbles * 0.7 + foamDetail * 0.3);
 
   // Lacy trailing film after swash retreats — translucent, shows sand beneath.
@@ -361,8 +371,8 @@ void main() {
   float laceFoam   = smoothstep(0.4, 0.8, foamDetail * 0.9 + bubbles2 * 0.2) * trail * 0.5 * uFoamIntensity;
 
   // Open-water whitecaps — small, only close to camera.
-  float capNoise  = skyNoise(vWorldPos.xz * 0.9 + uTime * 0.04) * 0.6
-                  + skyNoise(vWorldPos.xz * 2.1 - uTime * 0.03) * 0.4;
+  float capNoise  = skyNoise(vWorldPos.xz * 0.9 - normalize(uWaveDirection) * uTime * 0.02) * 0.6
+                  + skyNoise(vWorldPos.xz * 2.1 + normalize(uWaveDirection) * uTime * 0.014) * 0.4;
   float whitecaps = smoothstep(0.72, 0.94, capNoise) * (1.0 - smoothstep(10.0, 70.0, dist)) * 0.18 * uFoamIntensity;
 
   float totalFoam = clamp(max(max(crestFoam, boreLip), max(laceFoam, whitecaps)), 0.0, 1.0);

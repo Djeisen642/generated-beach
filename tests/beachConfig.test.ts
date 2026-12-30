@@ -32,6 +32,38 @@ describe('generateBeachConfig', () => {
     }
   });
 
+  it('keeps the sun reflection within 12 degrees of the camera heading', () => {
+    for (const seed of SEEDS) {
+      const { camera, sunDirection } = generateBeachConfig(seed);
+      const cameraHeading = -camera.yawRad;
+      const sunAzimuth = Math.atan2(sunDirection.x, -sunDirection.z);
+      const angularDifference = Math.atan2(
+        Math.sin(sunAzimuth - cameraHeading),
+        Math.cos(sunAzimuth - cameraHeading),
+      );
+      expect(Math.abs(angularDifference)).toBeLessThanOrEqual((12 * Math.PI) / 180 + 1e-10);
+    }
+  });
+
+  it('directs the primary wave toward the camera and shore', () => {
+    for (const seed of SEEDS) {
+      const { camera, waves } = generateBeachConfig(seed);
+      const shorewardHeading = Math.atan2(waves[0].dirX, waves[0].dirZ);
+      const angularDifference = Math.atan2(
+        Math.sin(shorewardHeading - camera.yawRad),
+        Math.cos(shorewardHeading - camera.yawRad),
+      );
+      expect(Math.abs(angularDifference)).toBeLessThanOrEqual((9 * Math.PI) / 180 + 1e-10);
+    }
+  });
+
+  it('chooses a different sky mood from the previous reload', () => {
+    for (const previousMood of SKY_MOODS) {
+      const config = generateBeachConfig(42, previousMood);
+      expect(config.skyMood).not.toBe(previousMood);
+    }
+  });
+
   it('produces 6 wave components with positive finite amplitudes', () => {
     for (const seed of SEEDS) {
       const { waves } = generateBeachConfig(seed);

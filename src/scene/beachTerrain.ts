@@ -81,7 +81,7 @@ export function createBeachTerrain(
   const material = new THREE.MeshStandardMaterial({
     map:          textures.sandAlbedo,
     normalMap:    textures.sandNormal,
-    normalScale:  new THREE.Vector2(0.45, 0.45),
+    normalScale:  new THREE.Vector2(0.28, 0.28),
     roughnessMap: textures.sandRoughness,
     roughness:    1.0,
     metalness:    0.0,

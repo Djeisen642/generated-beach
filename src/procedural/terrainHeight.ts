@@ -157,6 +157,35 @@ float sampleTerrainHeight(float x, float z) {
 
   return height;
 }
+
+float swashShape(float phaseRad) {
+  float c = mod(phaseRad / 6.28318530718, 1.0);
+  float up = smoothstep(0.0, 0.28, c);
+  float down = 1.0 - smoothstep(0.28, 0.98, c);
+  return pow(max(0.0, up * down), 0.82) * 1.48;
+}
+
+float swashRunupOffset(
+  float x,
+  float shoreZ,
+  float time,
+  float maxRunup,
+  vec4 wave0,
+  float omega0,
+  vec4 wave1,
+  float omega1
+) {
+  vec2 samplePoint = vec2(x, shoreZ);
+  float phase0 = wave0.z * dot(normalize(wave0.xy), samplePoint)
+               - omega0 * time + wave0.w + 1.15;
+  float phase1 = wave1.z * dot(normalize(wave1.xy), samplePoint)
+               - omega1 * time + wave1.w + 0.85;
+  float swash = min(1.35, swashShape(phase0) * 0.78
+                         + swashShape(phase1) * 0.42 * 0.32);
+  float scallop = sin(x * 0.27 + time * 0.08) * 0.32
+                + sin(x * 0.59 - time * 0.05) * 0.16;
+  return swash * maxRunup + scallop * smoothstep(0.1, 0.8, swash);
+}
 `;
 
 export function createTerrainUniforms(s: ShorelineParams): Record<string, { value: number }> {

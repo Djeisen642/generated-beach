@@ -85,7 +85,6 @@ export interface BiomePalette {
   readonly sssColor: string;
   readonly rockColor: string;
   readonly rockAccentColor: string;
-  readonly driftwoodColor: string;
   readonly grassBaseColor: string;
   readonly grassTipColor: string;
   readonly palmFrondColor: string;
@@ -115,8 +114,6 @@ export interface CameraFraming {
 
 export interface PropBudget {
   readonly headlandBoulderCount: number;
-  readonly shoreRockCount: number;
-  readonly driftwoodCount: number;
   readonly pebbleCount: number;
   readonly shellCount: number;
   readonly grassTuftCount: number;

@@ -138,6 +138,9 @@ export function createOceanSystem(
       ),
     },
     uFoamTex: { value: textures.foam },
+    uWaveDirection: {
+      value: new THREE.Vector2(config.waves[0].dirX, config.waves[0].dirZ),
+    },
   };
 
   const material = new THREE.ShaderMaterial({

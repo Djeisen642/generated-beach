@@ -1,10 +1,6 @@
 import * as THREE from "three";
 import { PROP_LIMITS, WORLD_CONFIG } from "../constants";
-import {
-  sampleShorelineZ,
-  sampleTerrainHeight,
-  sampleTerrainNormal,
-} from "../procedural/terrainHeight";
+import { sampleShorelineZ, sampleTerrainHeight } from "../procedural/terrainHeight";
 import { createRng } from "../procedural/rng";
 import type { BeachConfig } from "../types";
 import type { QualityProfile } from "./deviceProfile";
@@ -12,37 +8,6 @@ import type { QualityProfile } from "./deviceProfile";
 export interface CoastalProps {
   readonly update: (elapsedTime: number) => void;
   readonly dispose: () => void;
-}
-
-function placeOnTerrain(
-  _mesh: THREE.Mesh | THREE.InstancedMesh | null,
-  x: number,
-  z: number,
-  config: BeachConfig,
-  sink = 0,
-): THREE.Matrix4 | null {
-  const y = sampleTerrainHeight(x, z, config);
-  const n = sampleTerrainNormal(x, z, config);
-  if (n.y < 1 - PROP_LIMITS.maxPlacementSlope) return null;
-  const mat = new THREE.Matrix4();
-  mat.setPosition(x, y - sink, z);
-  return mat;
-}
-
-function buildRock(detail: number, seed: number): THREE.BufferGeometry {
-  const geo = new THREE.IcosahedronGeometry(1, detail);
-  const pos = geo.attributes["position"] as THREE.BufferAttribute;
-  const rng = createRng(seed);
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const y = pos.getY(i);
-    const z = pos.getZ(i);
-    const noise = 0.85 + rng.range(0, 0.3);
-    const flattenY = 0.72 + rng.range(0, 0.22);
-    pos.setXYZ(i, x * noise, y * noise * flattenY, z * noise);
-  }
-  geo.computeVertexNormals();
-  return geo;
 }
 
 export function createCoastalProps(
@@ -58,80 +23,6 @@ export function createCoastalProps(
 
   const halfW = WORLD_CONFIG.terrainWidth * 0.5 * 0.9;
   const shoreZ = sampleShorelineZ(0, config);
-
-  // ── Shore rocks ─────────────────────────────────────────────────────────
-  const rockMat = new THREE.MeshStandardMaterial({
-    color: config.biomePalette.rockColor,
-    roughness: 0.88,
-    metalness: 0.04,
-    envMapIntensity: 0.3,
-  });
-  materials.push(rockMat);
-
-  for (let i = 0; i < config.props.shoreRockCount; i++) {
-    const x = rng.range(-halfW, halfW);
-    const zOff = rng.range(-18, 10);
-    const z = shoreZ + zOff + rng.signed() * 4;
-    const mat = placeOnTerrain(null, x, z, config, rng.range(0.1, 0.4));
-    if (!mat) continue;
-
-    const scale = rng.range(0.18, 0.72);
-    const geo = buildRock(2, rng.int(0, 99999));
-    disposables.push(geo);
-
-    const mesh = new THREE.Mesh(geo, rockMat);
-    mesh.castShadow = mesh.receiveShadow = true;
-    const pos = new THREE.Vector3();
-    pos.setFromMatrixPosition(mat);
-    mesh.position.copy(pos);
-    mesh.scale.setScalar(scale);
-    mesh.rotation.set(
-      rng.range(-0.2, 0.2),
-      rng.range(0, Math.PI * 2),
-      rng.range(-0.1, 0.1),
-    );
-    scene.add(mesh);
-    meshes.push(mesh);
-  }
-
-  // ── Driftwood ────────────────────────────────────────────────────────────
-  const driftMat = new THREE.MeshStandardMaterial({
-    color: config.biomePalette.driftwoodColor,
-    roughness: 0.94,
-    metalness: 0.0,
-  });
-  materials.push(driftMat);
-
-  for (let i = 0; i < config.props.driftwoodCount; i++) {
-    const x = rng.range(-halfW * 0.7, halfW * 0.7);
-    const z = shoreZ + rng.range(4, 16);
-    const mat = placeOnTerrain(null, x, z, config, 0);
-    if (!mat) continue;
-
-    const length = rng.range(
-      PROP_LIMITS.driftwoodLengthMin,
-      PROP_LIMITS.driftwoodLengthMax,
-    );
-    const radius = rng.range(
-      PROP_LIMITS.driftwoodRadiusMin,
-      PROP_LIMITS.driftwoodRadiusMax,
-    );
-    const geo = new THREE.CylinderGeometry(radius * 0.6, radius, length, 7, 1);
-    disposables.push(geo);
-
-    const mesh = new THREE.Mesh(geo, driftMat);
-    mesh.castShadow = mesh.receiveShadow = true;
-    const pos = new THREE.Vector3();
-    pos.setFromMatrixPosition(mat);
-    mesh.position.copy(pos);
-    mesh.rotation.set(
-      rng.range(-0.08, 0.08),
-      rng.range(0, Math.PI * 2),
-      rng.range(-0.05, 0.05),
-    );
-    scene.add(mesh);
-    meshes.push(mesh);
-  }
 
   // ── Dune grass tufts (instanced) ─────────────────────────────────────────
   const grassCount = config.props.grassTuftCount;

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { createOceanAudio } from "./audio/oceanAudio";
-import { RENDER_CONFIG } from "./constants";
+import { RENDER_CONFIG, SKY_MOODS } from "./constants";
 import { generateBeachConfig } from "./procedural/beachConfig";
 import { generateFreshSeed } from "./procedural/rng";
 import { createTerrainUniforms } from "./procedural/terrainHeight";
@@ -19,6 +19,26 @@ import "./styles.css";
 import { createProceduralTextures } from "./textures/proceduralTextures";
 import { createOverlay, renderWebGLFallback } from "./ui/overlay";
 
+const LAST_MOOD_KEY = "generated-beach:last-mood";
+
+function readPreviousMood(): (typeof SKY_MOODS)[number] | undefined {
+  try {
+    const storedMood = window.localStorage.getItem(LAST_MOOD_KEY);
+    return SKY_MOODS.find((mood) => mood === storedMood);
+  } catch (error) {
+    console.warn("[generated-beach] Could not read the previous sky mood.", error);
+    return undefined;
+  }
+}
+
+function rememberMood(mood: (typeof SKY_MOODS)[number]): void {
+  try {
+    window.localStorage.setItem(LAST_MOOD_KEY, mood);
+  } catch (error) {
+    console.warn("[generated-beach] Could not save the current sky mood.", error);
+  }
+}
+
 function bootstrap(): void {
   const canvas = document.getElementById(
     "beach-canvas",
@@ -33,7 +53,8 @@ function bootstrap(): void {
 
   const profile = detectQualityProfile();
   const seed = generateFreshSeed();
-  const config = generateBeachConfig(seed);
+  const config = generateBeachConfig(seed, readPreviousMood());
+  rememberMood(config.skyMood);
 
   console.info(
     `[generated-beach] seed=${config.seed} mood=${config.skyMood} biome=${config.biome} waves=${config.waveRegime} tier=${profile.tier}`,

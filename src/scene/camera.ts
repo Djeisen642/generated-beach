@@ -32,7 +32,7 @@ export function createBeachCamera(
   camera.position.set(cfg.standingX, eyeY, standZ);
 
   // Face outward toward the ocean (-Z), with gentle yaw and pitch variation.
-  const euler = new THREE.Euler(cfg.pitchRad, Math.PI + cfg.yawRad, 0, 'YXZ');
+  const euler = new THREE.Euler(cfg.pitchRad, cfg.yawRad, 0, 'YXZ');
   camera.quaternion.setFromEuler(euler);
 
   const basePosition = camera.position.clone();

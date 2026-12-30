@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SHARED_TERRAIN_GLSL } from '../../procedural/terrainHeight';
 import type { BeachConfig } from '../../types';
 import { SKY_MATH_GLSL } from './skyShaders';
 
@@ -8,10 +9,36 @@ export function patchBeachTerrainMaterial(
   config: BeachConfig,
   sharedTerrainUniforms: Record<string, { value: number }>,
 ): Record<string, { value: unknown }> {
+  const primaryWave = config.waves[0];
+  const secondaryWave = config.waves[1];
+  const primaryWaveK = (Math.PI * 2) / primaryWave.wavelength;
+  const secondaryWaveK = (Math.PI * 2) / secondaryWave.wavelength;
   const extraUniforms: Record<string, { value: unknown }> = {
     ...sharedTerrainUniforms,
     uTime: { value: 0 },
-    uWetBand: { value: 0.42 },
+    uSwashRunup: { value: config.swashRunup },
+    uSwashWave0: {
+      value: new THREE.Vector4(
+        primaryWave.dirX,
+        primaryWave.dirZ,
+        primaryWaveK,
+        primaryWave.phase,
+      ),
+    },
+    uSwashWave1: {
+      value: new THREE.Vector4(
+        secondaryWave.dirX,
+        secondaryWave.dirZ,
+        secondaryWaveK,
+        secondaryWave.phase,
+      ),
+    },
+    uSwashOmega: {
+      value: new THREE.Vector2(
+        primaryWave.speed * primaryWaveK,
+        secondaryWave.speed * secondaryWaveK,
+      ),
+    },
     uSandWetColor: {
       value: new THREE.Color(config.biomePalette.sandWarmColor).multiplyScalar(
         config.biomePalette.wetDarkening,
@@ -45,26 +72,40 @@ export function patchBeachTerrainMaterial(
 
     shader.fragmentShader = /* glsl */`
       uniform float uTime;
-      uniform float uWetBand;
+      uniform float uSwashRunup;
+      uniform vec4 uSwashWave0;
+      uniform vec4 uSwashWave1;
+      uniform vec2 uSwashOmega;
       uniform vec3  uSandWetColor;
       uniform vec3  uSunDir;
       varying vec3  vTerrainWorldPos;
       varying float vTerrainDist;
 
+      ${SHARED_TERRAIN_GLSL}
       ${SKY_MATH_GLSL}
     ` + shader.fragmentShader.replace(
       '#include <color_fragment>',
       `#include <color_fragment>
 
-      // Wet sand darkens in the swash zone (y near 0).
-      float wetness = 1.0 - smoothstep(-0.08, 0.55, vTerrainWorldPos.y);
-      wetness *= smoothstep(0.0, 0.6, 1.0 - wetness + 0.1);
+      float shoreZ = sampleShorelineZ(vTerrainWorldPos.x);
+      float shoreDist = vTerrainWorldPos.z - shoreZ;
+      float runupOffset = swashRunupOffset(
+        vTerrainWorldPos.x,
+        shoreZ,
+        uTime,
+        uSwashRunup,
+        uSwashWave0,
+        uSwashOmega.x,
+        uSwashWave1,
+        uSwashOmega.y
+      );
+      float wetEdgeDistance = shoreDist - runupOffset;
+      float wetness = 1.0 - smoothstep(-0.75, 2.0, wetEdgeDistance);
+      wetness *= 1.0 - smoothstep(0.28, 0.78, vTerrainWorldPos.y);
 
       // Clearcoat sheen: wet sand acts like a glossy mirror near the shoreline.
       // A dark stain alone is wrong — the gloss is what reads as wet.
-      float clearcoat = wetness * 0.72;
       diffuseColor.rgb = mix(diffuseColor.rgb, uSandWetColor, wetness * 0.68);
-      roughnessFactor  = mix(roughnessFactor, 0.06, clearcoat);
 
       // Animated underwater caustics on submerged sand.
       float cA = skyNoise(vTerrainWorldPos.xz * 3.8 + vec2(uTime * 0.16, -uTime * 0.12));
@@ -74,6 +115,11 @@ export function patchBeachTerrainMaterial(
                     * max(uSunDir.y, 0.1)
                     * (1.0 - smoothstep(60.0, 120.0, vTerrainDist));
       diffuseColor.rgb += vec3(0.18, 0.28, 0.22) * caustic * 0.35;
+      `,
+    ).replace(
+      '#include <roughnessmap_fragment>',
+      `#include <roughnessmap_fragment>
+      roughnessFactor = mix(roughnessFactor, 0.06, wetness * 0.72);
       `,
     );
   };
