@@ -180,9 +180,11 @@ void main() {
   }
 
   float depth = waterY - localTerrain;
-  if (depth < 0.002 && behindEdge > 0.0 && heightOk > 0.1) {
-    waterY = localTerrain + 0.006;
-    depth  = 0.006;
+  // On the beach, hold the sheet just above the sand for a few metres past the water's edge.
+  // The mesh is far coarser than that edge, so the pixels cut it, not the vertices.
+  if (depth < 0.015 && behindEdge > -3.0 && shoreDist > 0.0 && heightOk > 0.1) {
+    waterY = localTerrain + 0.015; // the drawn sand sits a few mm proud in places
+    depth  = 0.015;
   }
   displaced.y = waterY;
 
@@ -287,7 +289,7 @@ void main() {
   vec3  sunDir  = normalize(uSunDir);
 
   float edgeAlpha = smoothstep(0.002, 0.048, vDepth);
-  if (vRunupOffset < -0.15 && vShoreDist > 0.25) discard;
+  if (vRunupOffset < -2.0 && vShoreDist > 0.25) discard;
   if (edgeAlpha < 0.01) discard;
 
   // Surface normal — macro wave + micro ripples, fading with distance.
@@ -394,14 +396,14 @@ void main() {
   // Surf: the bore coming in, then the front that climbs the sand.
   vec4 wave0 = vec4(uWavesA[0].xy, 6.28318530718 / uWavesA[0].w, uWavesB[0].z);
   float incoming = boreFoam(vWorldPos.xz, uTime, wave0, uWavesB[0].y, uBreakAt);
-  float swashFoam = swashSurface(vWorldPos.xz, uTime, uSwashRunup, wave0, uWavesB[0].y).x;
+  vec4 swash = swashSurface(vWorldPos.xz, uTime, uSwashRunup, wave0, uWavesB[0].y);
 
   // Open-water whitecaps — small, only close to camera.
   float capNoise  = skyNoise(vWorldPos.xz * 0.9 - normalize(uWaveDirection) * uTime * 0.02) * 0.6
                   + skyNoise(vWorldPos.xz * 2.1 + normalize(uWaveDirection) * uTime * 0.014) * 0.4;
   float whitecaps = smoothstep(0.72, 0.94, capNoise) * (1.0 - smoothstep(10.0, 70.0, dist)) * 0.18 * uFoamIntensity;
 
-  float surfFoam = max(incoming, swashFoam) * min(uFoamIntensity + 0.25, 1.0);
+  float surfFoam = max(incoming, swash.x) * min(uFoamIntensity + 0.25, 1.0);
   float totalFoam = clamp(max(max(crestFoam, surfFoam), whitecaps), 0.0, 1.0);
 
   // Foam colour: lit by sky + sun, slightly warm on sunlit face.
@@ -417,6 +419,8 @@ void main() {
   color = mix(color, uHazeColor, clamp(max(fog, horizonFade), 0.0, 1.0));
 
   float alpha = clamp(max(edgeAlpha * smoothstep(0.006, 0.14, vDepth + totalFoam * 0.1), totalFoam * 0.94), 0.0, 1.0);
+  // Up the beach the water ends where the sand shader says it does.
+  alpha *= mix(1.0, swash.w, smoothstep(-0.2, 0.3, vShoreDist));
   gl_FragColor = vec4(color, alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
