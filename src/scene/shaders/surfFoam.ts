@@ -27,7 +27,8 @@ vec3 swashSurface(vec2 p, float time, float maxRunup, vec4 wave0, float omega0) 
   float ragged = (skyNoise(p * 1.6) - 0.5) * 0.4 + (skyNoise(p * 6.0) - 0.5) * 0.16;
   float newest = waveOffset(p.x, current, cycles, maxRunup);
   float older = waveOffset(p.x, current - 1.0, cycles, maxRunup);
-  float covered = smoothstep(-0.06, 0.06, max(newest, older) - inland + ragged); // under water
+  float level = inland - ragged; // how far up the beach the water finds this spot
+  float covered = smoothstep(-0.06, 0.06, max(newest, older) - level); // under water
 
   float lip = 0.0;
   float riding = 0.0;
@@ -60,8 +61,10 @@ vec3 swashSurface(vec2 p, float time, float maxRunup, vec4 wave0, float omega0) 
       riding = max(riding, foamPatches(vec2(p.x * 2.6, -depthBehind * 2.2) + seed, open) * behind * shown);
     }
 
-    float reached = 1.0 - smoothstep(-0.1, 0.15, inland - reach + ragged * 0.4);
-    float height = clamp(inland / reach, 0.0, 1.0);
+    // Wet has to take over before the water has left, or slivers of dry sand flash between them.
+    // So judge it by the same level as the water, with room for the fingers at its edge.
+    float reached = 1.0 - smoothstep(0.12, 0.35, level - reach);
+    float height = clamp((level + 0.15) / reach, 0.0, 1.0);
     float uncovered = start + duration * (SWASH_UPRUSH + SWASH_BACKWASH * sqrt(1.0 - height));
     float age = (cycles - uncovered) * period;
     float gone = step(0.0, age) * reached;
