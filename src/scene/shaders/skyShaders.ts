@@ -85,11 +85,15 @@ vec3 evaluateSky(
   cloudUv += windDir * time * 0.012;
 
   float broadCloud = cloudFbm(cloudUv);
-  float cloudDetail = cloudFbm(cloudUv * 3.1 + vec2(13.7, -8.2));
-  float cloudShape = broadCloud + (cloudDetail - 0.5) * 0.16;
   float cloudThreshold = 0.68 - cloudCoverage * 0.42;
-  float cloudMask = smoothstep(cloudThreshold, cloudThreshold + 0.19, cloudShape)
-                  * smoothstep(-0.025, 0.16, d.y);
+  float cloudMask = 0.0;
+  // The detail moves the shape by less than 0.08, so clear sky needs no second pass.
+  if (broadCloud + 0.08 > cloudThreshold) {
+    float cloudDetail = cloudFbm(cloudUv * 3.1 + vec2(13.7, -8.2));
+    float cloudShape = broadCloud + (cloudDetail - 0.5) * 0.16;
+    cloudMask = smoothstep(cloudThreshold, cloudThreshold + 0.19, cloudShape)
+              * smoothstep(-0.025, 0.16, d.y);
+  }
   float sunOnCloud = max(0.0, dot(normalize(d + sunDir * 0.4), sunDir));
   vec3 cloudColor = mix(cloudShadowColor, cloudLitColor, 0.4 + 0.6 * sunOnCloud);
   sky = mix(sky, cloudColor, cloudMask * 0.92);
@@ -106,7 +110,8 @@ export const SKY_VERTEX_SHADER = /* glsl */`
 varying vec3 vWorldDir;
 void main() {
   vWorldDir = normalize((modelMatrix * vec4(position, 0.0)).xyz);
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  // Pinned to the far plane, so the sky is only shaded where nothing else was drawn.
+  gl_Position = (projectionMatrix * modelViewMatrix * vec4(position, 1.0)).xyww;
 }
 `;
 

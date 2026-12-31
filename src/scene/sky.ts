@@ -53,11 +53,13 @@ export function createSkySystem(
     side: THREE.BackSide,
     depthWrite: false,
     fog: false,
+    // Sorts it into the last pass, after the water.
+    transparent: true,
   });
 
   const skyMesh = new THREE.Mesh(skyGeo, skyMat);
   skyMesh.name = 'sky-dome';
-  skyMesh.renderOrder = -10;
+  skyMesh.renderOrder = 10;
   scene.add(skyMesh);
 
   scene.fog = new THREE.FogExp2(skyPreset.hazeColor, skyPreset.fogDensity);

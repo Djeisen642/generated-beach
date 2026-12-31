@@ -47,7 +47,8 @@ function buildOceanGeometry(segX: number, segZ: number): THREE.BufferGeometry {
 
   const indices: number[] = [];
   const row = segX + 1;
-  for (let iz = 0; iz < segZ; iz++) {
+  // Near rows first, so water hidden behind a wave is never shaded.
+  for (let iz = segZ - 1; iz >= 0; iz--) {
     for (let ix = 0; ix < segX; ix++) {
       const a = iz * row + ix;
       const b = a + 1;

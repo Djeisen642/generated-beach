@@ -8,7 +8,7 @@ float foamPatches(vec2 p, float threshold) {
 // The white water of a broken wave on its way in.
 float boreFoam(vec2 p, float time, vec4 wave0, float omega0, float breakAt) {
   float offshore = sampleShorelineZ(p.x) - p.y + (skyNoise(p * 0.9 + time * 0.13) - 0.5) * 2.0;
-  if (offshore > breakAt * 1.6) return 0.0;
+  if (offshore > breakAt * 1.6 || offshore <= -0.5) return 0.0; // no bore out here
   float front = min(bore(p.x, offshore, time, wave0, omega0, breakAt).y, 1.0);
   if (front <= 0.001) return 0.0;
   // The bubbles drift in with the water, so holes open without streaking.
@@ -20,7 +20,10 @@ float boreFoam(vec2 p, float time, vec4 wave0, float omega0, float breakAt) {
 // x: foam, y: wet sand, z: the glossy film that is left just after the water goes.
 vec3 swashSurface(vec2 p, float time, float maxRunup, vec4 wave0, float omega0) {
   float inland = p.y - sampleShorelineZ(p.x);
-  if (inland > 11.0) return vec3(0.0);
+  // Past the furthest any wave climbs, the sand is dry.
+  if (inland > min(maxRunup * 2.0, 8.8) + 0.8) return vec3(0.0);
+  // Well offshore every foam edge is metres away, and the sand is simply under water.
+  if (inland < -4.0) return vec3(0.0, 1.0, 1.0);
   float cycles = shoreCycles(p.x, time, wave0, omega0);
   float current = swashIndex(p.x, cycles);
   float period = 6.28318530718 / omega0;
@@ -58,7 +61,9 @@ vec3 swashSurface(vec2 p, float time, float maxRunup, vec4 wave0, float omega0) 
       float behind = smoothstep(0.1, 0.35, depthBehind) * (1.0 - smoothstep(1.2, 3.0, depthBehind));
       float open = mix(0.5, 0.7, draining) + 0.08 * clamp(depthBehind / 2.0, 0.0, 1.0)
                  - 0.14 * (waveSize(index) - 1.0);
-      riding = max(riding, foamPatches(vec2(p.x * 2.6, -depthBehind * 2.2) + seed, open) * behind * shown);
+      if (behind * shown > 0.0) {
+        riding = max(riding, foamPatches(vec2(p.x * 2.6, -depthBehind * 2.2) + seed, open) * behind * shown);
+      }
     }
 
     // Wet has to take over before the water has left, or slivers of dry sand flash between them.
@@ -73,11 +78,15 @@ vec3 swashSurface(vec2 p, float time, float maxRunup, vec4 wave0, float omega0) 
     gloss = max(gloss, gone * pow(fade, 1.0 / 1.1));
 
     // Foam left behind stays where it landed and pops over a few seconds.
-    float stranded = foamPatches(p * 6.5 + seed, mix(0.56, 0.78, clamp(age / 4.0, 0.0, 1.0)))
-                   * gone * pow(fade, 1.0 / 2.5);
+    float stranded = 0.0;
+    if (gone > 0.0) {
+      stranded = foamPatches(p * 6.5 + seed, mix(0.56, 0.78, clamp(age / 4.0, 0.0, 1.0)))
+               * gone * pow(fade, 1.0 / 2.5);
+    }
     float topAge = (cycles - start - duration * SWASH_UPRUSH) * period;
     float mark = (1.0 - smoothstep(0.03, 0.14, abs(inland - reach + ragged * 0.4)))
-               * step(0.0, topAge) * exp(-max(topAge, 0.0) / 4.0) * foamPatches(p * 4.0 + seed, 0.34);
+               * step(0.0, topAge);
+    if (mark > 0.0) mark *= exp(-max(topAge, 0.0) / 4.0) * foamPatches(p * 4.0 + seed, 0.34);
     left = max(left, max(stranded * 0.65, mark * 0.6));
   }
 
