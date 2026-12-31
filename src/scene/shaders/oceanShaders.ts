@@ -211,6 +211,7 @@ uniform vec2 uWaveDirection;
 // Per-channel Beer-Lambert absorption — red absorbed fastest, giving teal shallows.
 uniform vec3  uAbsorb;
 uniform vec3  uScatter;
+uniform vec3  uDeepColor;
 uniform vec3  uSssColor;
 uniform vec3  uSandTint;
 
@@ -310,7 +311,8 @@ void main() {
   float viewDepth = vDepth / max(0.28, NdotV);
   vec3  trans     = exp(-uAbsorb * viewDepth);
   // Scatter contribution - brightens shallow water with the biome tint
-  vec3  scattered = uScatter * (1.0 - exp(-viewDepth * 0.8));
+  vec3  body = mix(uScatter, uDeepColor, smoothstep(0.8, 4.0, vDepth));
+  vec3  scattered = body * (1.0 - exp(-viewDepth * 0.8));
 
   // Animated caustics on the seabed.
   float cA = skyNoise(vWorldPos.xz * 3.5 + vec2(uTime * 0.18, -uTime * 0.14));
@@ -332,7 +334,8 @@ void main() {
   transmitted    += uSssColor * sss * 0.55;
 
   vec3 color = mix(transmitted, skyRefl, reflMix);
-  color += sunGlint * (0.35 + 0.25 * fresnel);  // Reduce sun glint intensity
+  // Thin water over sand can't throw the full glint.
+  color += sunGlint * (0.35 + 0.25 * fresnel) * smoothstep(0.03, 0.6, vDepth);
 
   // ── FOAM ──────────────────────────────────────────────────────────────────
   // Foam sits on the BACK of the crest and advects shoreward with the surge.

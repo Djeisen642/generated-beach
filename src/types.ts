@@ -80,7 +80,6 @@ export interface BiomePalette {
   readonly sandFleckLight: string;
   readonly wetDarkening: number;
   readonly waterShallowColor: string;
-  readonly waterMidColor: string;
   readonly waterDeepColor: string;
   readonly sssColor: string;
   readonly rockColor: string;

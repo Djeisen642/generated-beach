@@ -125,6 +125,7 @@ export function createOceanSystem(
     },
     uAbsorb: { value: absorb },
     uScatter: { value: scatter },
+    uDeepColor: { value: new THREE.Color(biomePalette.waterDeepColor) },
     uSssColor: { value: new THREE.Color(biomePalette.sssColor) },
     uSandTint: {
       value: new THREE.Color(biomePalette.sandDryColor).multiplyScalar(
