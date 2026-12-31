@@ -63,6 +63,26 @@ export function bigness(index: number, { span }: BigSets): number {
   return [0.65, 1, 0.45][index - block * span - first] ?? 0;
 }
 
+/** bigness, eased from each wave to the next so it can follow a point on the water. */
+function bignessAt(count: number, sets: BigSets): number {
+  const n = Math.floor(count);
+  const t = count - n;
+  const from = bigness(n, sets);
+  return from + (bigness(n + 1, sets) - from) * t * t * (3 - 2 * t);
+}
+
+/**
+ * Wave count this many wavelengths out, where `shore` is the count at the shoreline. A big wave
+ * comes in faster: its crest stands further out and still lands on time.
+ */
+export function crestCount(shore: number, out: number, sets: BigSets): number {
+  if (out <= 0) return shore + out;
+  const gain = (1 - 1 / sets.speed) * (1 - Math.exp(-out));
+  let behind = out;
+  for (let i = 0; i < 2; i++) behind = out - gain * bignessAt(shore + behind, sets);
+  return shore + behind;
+}
+
 /** Elapsed time that puts the next big set just offshore of x. */
 export function secondsToBigSet(x: number, wave: WaveComponent, sets: BigSets): number {
   let index = 2;
@@ -117,7 +137,7 @@ const float SWASH_UPRUSH = 1.0 - SWASH_BACKWASH;
 const float SHOAL_BUNCHING = ${glsl(shoalBunching)};
 const float SHOAL_REACH = ${glsl(shoalReachMeters)};
 const float SWASH_OVERLAP = ${glsl(WORLD_CONFIG.swashOverlap)};
-uniform vec3 uBigSets; // span, size, crest
+uniform vec4 uBigSets; // span, size, crest, speed
 
 float swashShape(float sinceArrival) {
   float a = fract(sinceArrival);
@@ -156,6 +176,19 @@ float bigness(float index) {
   if (abs(place) < 0.5) return 0.65;
   if (abs(place - 1.0) < 0.5) return 1.0;
   return abs(place - 2.0) < 0.5 ? 0.45 : 0.0;
+}
+
+float bignessAt(float count) {
+  float n = floor(count);
+  return mix(bigness(n), bigness(n + 1.0), smoothstep(0.0, 1.0, count - n));
+}
+
+float crestCount(float shore, float wavelengthsOut) {
+  if (wavelengthsOut <= 0.0) return shore + wavelengthsOut;
+  float gain = (1.0 - 1.0 / uBigSets.w) * (1.0 - exp(-wavelengthsOut));
+  float behind = wavelengthsOut;
+  for (int i = 0; i < 2; i++) behind = wavelengthsOut - gain * bignessAt(shore + behind);
+  return shore + behind;
 }
 
 float waveSize(float index) {
@@ -220,8 +253,8 @@ float boreZone(float offshore, float breakAt) {
 
 // x: height of the white water running in, y: its foam, both 0 to about 1.4.
 vec2 bore(float x, float offshore, float time, vec4 wave0, float omega0, float breakAt) {
-  float cycles = shoreCycles(x, time, wave0, omega0)
-               + wave0.z * normalize(wave0.xy).y * shoalDistance(offshore) / 6.28318530718;
+  float cycles = crestCount(shoreCycles(x, time, wave0, omega0),
+                            wave0.z * normalize(wave0.xy).y * shoalDistance(offshore) / 6.28318530718);
   float nearest = floor(cycles);
   vec2 result = vec2(0.0);
   for (int k = -1; k <= 1; k++) {
@@ -230,8 +263,8 @@ vec2 bore(float x, float offshore, float time, vec4 wave0, float omega0, float b
     float face = since >= 0.0 ? exp(-6.0 * since) : smoothstep(-0.12, 0.0, since);
     float froth = since >= 0.0 ? exp(-since * 6.28318530718 / omega0 / 2.5) : smoothstep(-0.05, 0.0, since);
     float size = waveSize(index);
-    // Bigger waves break further out.
-    result = max(result, vec2(face, froth) * size * size * boreZone(offshore, breakAt * size));
+    // Bigger waves break further out, but only so far: the mesh is too coarse there for a tall step.
+    result = max(result, vec2(face, froth) * size * size * boreZone(offshore, breakAt * min(size, 1.2)));
   }
   return result;
 }

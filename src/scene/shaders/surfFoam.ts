@@ -8,7 +8,7 @@ float foamPatches(vec2 p, float threshold) {
 // The white water of a broken wave on its way in.
 float boreFoam(vec2 p, float time, vec4 wave0, float omega0, float breakAt) {
   float offshore = sampleShorelineZ(p.x) - p.y + (skyNoise(p * 0.9 + time * 0.13) - 0.5) * 2.0;
-  if (offshore > breakAt * uBigSets.y * 1.1 || offshore <= -0.5) return 0.0; // no bore out here
+  if (offshore > breakAt * 1.35 || offshore <= -0.5) return 0.0; // no bore out here
   float front = min(bore(p.x, offshore, time, wave0, omega0, breakAt).y, 1.0);
   if (front <= 0.001) return 0.0;
   // The bubbles drift in with the water, so holes open without streaking.

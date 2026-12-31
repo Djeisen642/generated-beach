@@ -106,18 +106,24 @@ void main() {
     float kEff = k0 * (1.0 + SHOAL_BUNCHING * exp(-max(offshore, 0.0) / SHOAL_REACH));
     float phase = wavePhase(dir, k0, ph0, omega, x0, offshore, uTime);
 
-    float sinP = sin(phase);
-    float cosP = cos(phase);
-
-    // A big wave stands taller on its way in, not only once it breaks. Troughs stay as they were.
+    // A big wave comes in faster and stands taller, not only once it breaks.
     float crest = 0.0;
+    float stretch = 1.0; // how that faster approach spreads the wave out to sea
     float foamOnset = bOnset;
     if (i == 0) {
-      float cycles = (0.25 * TWO_PI - phase) / TWO_PI; // whole at each crest
-      float n = floor(cycles);
-      crest = uBigSets.z * mix(bigness(n), bigness(n + 1.0), smoothstep(0.0, 1.0, fract(cycles)));
+      float shore = (0.25 * TWO_PI - wavePhase(dir, k0, ph0, omega, x0, 0.0, uTime)) / TWO_PI;
+      float wavelengthsOut = (0.25 * TWO_PI - phase) / TWO_PI - shore;
+      float count = crestCount(shore, wavelengthsOut); // whole at each crest
+      float big = bignessAt(count);
+      phase = (0.25 - count) * TWO_PI;
+      stretch -= (1.0 - 1.0 / uBigSets.w) * big * exp(-max(wavelengthsOut, 0.0));
+      // The extra height builds as it shoals; a sharp crest far out breaks up into teeth.
+      crest = uBigSets.z * big * (1.0 - smoothstep(uBreakAt * 0.7, uBreakAt * 1.3, offshore));
       foamOnset = smoothstep(uBreakerGamma * 0.62, uBreakerGamma * 1.18, bIdx * (1.0 + crest));
     }
+
+    float sinP = sin(phase);
+    float cosP = cos(phase);
 
     // Track the primary wave phase relative to crest (sinP == 1 at crest peak).
     // Foam should live at the BACK of the crest: just past the peak, sinP slightly declining.
@@ -141,7 +147,7 @@ void main() {
     }
 
     tangent    += vec3(-dir.x * dir.x * qEff * kEff * amp * sinP, dir.x * kEff * steepness * cosP, -dir.x * dir.y * qEff * kEff * amp * sinP);
-    bitangent  += vec3(-dir.x * dir.y * qEff * kEff * amp * sinP, dir.y * kEff * steepness * cosP, -dir.y * dir.y * qEff * kEff * amp * sinP);
+    bitangent  += vec3(-dir.x * dir.y * qEff * kEff * amp * sinP, dir.y * kEff * stretch * steepness * cosP, -dir.y * dir.y * qEff * kEff * amp * sinP);
   }
 
   // The broken wave: a step of white water running from the break point to the sand.
