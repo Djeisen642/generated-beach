@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { generateBeachConfig } from '../src/procedural/beachConfig';
+import {
+  freshBeachSeed,
+  generateBeachConfig,
+  seedFromQuery,
+} from '../src/procedural/beachConfig';
 import { SKY_MOODS, BEACH_BIOMES, WAVE_REGIMES } from '../src/constants';
 
 const SEEDS = [0, 1, 42, 0xdeadbeef, 0x12345678, 0xabcdef01, 999999, 0xffffffff];
@@ -70,8 +74,15 @@ describe('generateBeachConfig', () => {
 
   it('chooses a different sky mood from the previous reload', () => {
     for (const previousMood of SKY_MOODS) {
-      const config = generateBeachConfig(42, previousMood);
-      expect(config.skyMood).not.toBe(previousMood);
+      const seed = freshBeachSeed(previousMood);
+      expect(generateBeachConfig(seed).skyMood).not.toBe(previousMood);
+    }
+  });
+
+  it('reads a seed from the address and ignores anything else', () => {
+    expect(seedFromQuery('?seed=3609267712')).toBe(3609267712);
+    for (const query of ['', '?seed=', '?seed=-1', '?seed=abc', '?seed=4294967296']) {
+      expect(seedFromQuery(query)).toBeUndefined();
     }
   });
 

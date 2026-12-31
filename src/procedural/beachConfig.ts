@@ -20,7 +20,7 @@ import type {
   WaveComponent,
   WaveRegimePreset,
 } from '../types';
-import { createRng, type SeededRng } from './rng';
+import { createRng, generateFreshSeed, type SeededRng } from './rng';
 
 const DEG_TO_RAD = Math.PI / 180;
 const TWO_PI = Math.PI * 2;
@@ -147,16 +147,28 @@ function buildCamera(rng: SeededRng): CameraFraming {
   };
 }
 
-export function generateBeachConfig(
-  seed: number,
+/** A new seed whose sky differs from the last visit's. */
+export function freshBeachSeed(
   previousMood?: BeachConfig['skyMood'],
-): BeachConfig {
+  nextSeed: () => number = generateFreshSeed,
+): number {
+  let seed = nextSeed();
+  while (generateBeachConfig(seed).skyMood === previousMood) seed = nextSeed();
+  return seed;
+}
+
+/** ?seed=123 reloads one particular beach. */
+export function seedFromQuery(query: string): number | undefined {
+  const value = new URLSearchParams(query).get('seed');
+  if (value === null || !/^\d+$/.test(value)) return undefined;
+  const seed = Number(value);
+  return seed <= 0xffffffff ? seed : undefined;
+}
+
+export function generateBeachConfig(seed: number): BeachConfig {
   const rng = createRng(seed);
 
-  const moodChoices = previousMood
-    ? SKY_MOODS.filter((mood) => mood !== previousMood)
-    : SKY_MOODS;
-  const skyMood = rng.pick(moodChoices);
+  const skyMood = rng.pick(SKY_MOODS);
   const biome = rng.pick(BEACH_BIOMES);
   const waveRegime = rng.pick(WAVE_REGIMES);
 

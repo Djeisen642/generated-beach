@@ -1,7 +1,10 @@
 import * as THREE from "three";
 import { RENDER_CONFIG, SKY_MOODS } from "./constants";
-import { generateBeachConfig } from "./procedural/beachConfig";
-import { generateFreshSeed } from "./procedural/rng";
+import {
+  freshBeachSeed,
+  generateBeachConfig,
+  seedFromQuery,
+} from "./procedural/beachConfig";
 import { createTerrainUniforms } from "./procedural/terrainHeight";
 import { createBeachTerrain } from "./scene/beachTerrain";
 import { createBeachCamera } from "./scene/camera";
@@ -51,8 +54,9 @@ function bootstrap(): void {
   }
 
   const profile = detectQualityProfile();
-  const seed = generateFreshSeed();
-  const config = generateBeachConfig(seed, readPreviousMood());
+  const seed =
+    seedFromQuery(window.location.search) ?? freshBeachSeed(readPreviousMood());
+  const config = generateBeachConfig(seed);
   rememberMood(config.skyMood);
 
   console.info(
