@@ -94,7 +94,7 @@ export function patchBeachTerrainMaterial(
     ).replace(
       '#include <roughnessmap_fragment>',
       `#include <roughnessmap_fragment>
-      roughnessFactor = mix(roughnessFactor, 0.1, surf.z * 0.68);
+      roughnessFactor = mix(roughnessFactor, 0.2, surf.z * 0.68);
       roughnessFactor = mix(roughnessFactor, 0.9, surf.x);
       `,
     );

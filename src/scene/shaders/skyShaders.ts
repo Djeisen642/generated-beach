@@ -59,7 +59,8 @@ vec3 evaluateSky(
   bool isSkyMesh
 ) {
   vec3 d = normalize(dir);
-  float horizonBlend = pow(clamp(1.0 - abs(d.y), 0.0, 1.0), 1.6);
+  // The horizon glow stays low, so the colour overhead shows in the frame.
+  float horizonBlend = pow(clamp(1.0 - abs(d.y), 0.0, 1.0), 4.0);
   vec3 sky = mix(zenithColor, horizonColor, horizonBlend);
 
   // Mie forward scattering aureole.
@@ -69,8 +70,9 @@ vec3 evaluateSky(
 
   // Solar disc with soft limb.
   float discAngle = acos(clamp(sunDot, -1.0, 1.0));
-  float disc = smoothstep(0.025, 0.012, discAngle) * sunDiscGlow;
-  float glow = pow(sunDot, 32.0) * 0.4 * sunDiscGlow;
+  // A core bright enough to read as the sun, inside a tight halo and a wide one.
+  float disc = smoothstep(0.024, 0.016, discAngle) * sunDiscGlow * 5.0;
+  float glow = (pow(sunDot, 600.0) * 0.9 + pow(sunDot, 32.0) * 0.35) * sunDiscGlow;
   sky += sunColor * (disc + glow);
 
   // Spherical coordinates keep cloud features at a useful scale across the dome.
