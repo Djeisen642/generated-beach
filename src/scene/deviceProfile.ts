@@ -28,7 +28,7 @@ export function detectQualityProfile(): QualityProfile {
       oceanSegZ: 160,
       shadowMapSize: 1024,
       pmremCubeSize: 128,
-      maxPixelRatio: 1,
+      maxPixelRatio: 2,
     };
   }
 
