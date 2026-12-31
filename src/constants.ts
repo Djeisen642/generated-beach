@@ -113,9 +113,6 @@ export const SHORELINE_RANGES = {
   sandbarDepth: { min: 0.72, max: 1.25 },
   sandbarDist: { min: 15.0, max: 27.0 },
   sandbarWidth: { min: 6.5, max: 12.0 },
-  headlandHeight: { min: 3.5, max: 8.5 },
-  headlandMinX: 44,
-  headlandMaxX: 64,
 } as const;
 
 export const PROP_LIMITS = {
@@ -261,7 +258,6 @@ export const BIOME_PALETTES: Readonly<Record<BeachBiome, BiomePalette>> = {
     waterShallowColor: '#48c7bd',
     waterDeepColor: '#06344c',
     sssColor: '#56e2cf',
-    headlandProminence: 0.85,
   },
   'golden-coast': {
     id: 'golden-coast',
@@ -273,7 +269,6 @@ export const BIOME_PALETTES: Readonly<Record<BeachBiome, BiomePalette>> = {
     waterShallowColor: '#3ea8a8',
     waterDeepColor: '#0a2d44',
     sssColor: '#45cbc0',
-    headlandProminence: 1.0,
   },
   'pacific-cove': {
     id: 'pacific-cove',
@@ -285,7 +280,6 @@ export const BIOME_PALETTES: Readonly<Record<BeachBiome, BiomePalette>> = {
     waterShallowColor: '#3a9096',
     waterDeepColor: '#082438',
     sssColor: '#3ab4b0',
-    headlandProminence: 1.25,
   },
   'chalk-bay': {
     id: 'chalk-bay',
@@ -297,7 +291,6 @@ export const BIOME_PALETTES: Readonly<Record<BeachBiome, BiomePalette>> = {
     waterShallowColor: '#40a8b0',
     waterDeepColor: '#082c42',
     sssColor: '#4bc6c4',
-    headlandProminence: 1.05,
   },
 };
 
