@@ -348,27 +348,31 @@ void main() {
   vec2 foamUvB = vWorldPos.xz * 2.6 + foamDrift * 0.68;
   vec2 foamUvC = vWorldPos.xz * 6.0 + foamDrift * 0.35;
 
-  float bubbles  = bubblePattern(foamUvA);
-  float bubbles2 = bubblePattern(foamUvB * vec2(0.9, 1.1));
-  float fine     = skyNoise(foamUvC) * 0.5 + skyNoise(foamUvC * 1.8) * 0.5;
-  vec2 breakerUv = vWorldPos.xz * vec2(0.12, 0.07)
-                 - normalize(uWaveDirection) * uTime * 0.008;
-  float breakerField = skyNoise(breakerUv) * 0.65
-                     + skyNoise(breakerUv * 2.3 + vec2(9.2, -4.7)) * 0.35;
-  float breakerPatch = smoothstep(0.4, 0.72, breakerField);
-
-  // Foam texture from sampler (fine detail).
+  // Foam texture from sampler (fine detail). Sampled outside the branch so mipmaps stay correct.
   vec3  ftex  = texture2D(uFoamTex, foamUvA * 0.5).rgb;
   vec3  ftex2 = texture2D(uFoamTex, foamUvB * 0.3).rgb;
-  float foamDetail = ftex.r * 0.55 + ftex2.g * 0.3 + fine * 0.15;
 
   // Breaking wave foam — back of crest, Worley bubble structure.
-  // Threshold: foam only where vFoamBack is high (back face) AND bubbles present.
-  float crestFoamRaw = vFoamBack * bubbles * (0.6 + 0.4 * foamDetail);
-  crestFoamRaw *= mix(0.18, 1.0, breakerPatch);
-  // Add extra foam at Jacobian fold (surface crumbling).
-  crestFoamRaw += vWaveFold * bubbles2 * 0.5;
-  float crestFoam = smoothstep(0.22, 0.58, crestFoamRaw) * uFoamIntensity;
+  // Everything here only scales these two down, so below the threshold there is no foam to build.
+  float crestFoam = 0.0;
+  if (vFoamBack + vWaveFold * 0.5 > 0.22) {
+    float bubbles  = bubblePattern(foamUvA);
+    float bubbles2 = bubblePattern(foamUvB * vec2(0.9, 1.1));
+    float fine     = skyNoise(foamUvC) * 0.5 + skyNoise(foamUvC * 1.8) * 0.5;
+    vec2 breakerUv = vWorldPos.xz * vec2(0.12, 0.07)
+                   - normalize(uWaveDirection) * uTime * 0.008;
+    float breakerField = skyNoise(breakerUv) * 0.65
+                       + skyNoise(breakerUv * 2.3 + vec2(9.2, -4.7)) * 0.35;
+    float breakerPatch = smoothstep(0.4, 0.72, breakerField);
+    float foamDetail = ftex.r * 0.55 + ftex2.g * 0.3 + fine * 0.15;
+
+    // Threshold: foam only where vFoamBack is high (back face) AND bubbles present.
+    float crestFoamRaw = vFoamBack * bubbles * (0.6 + 0.4 * foamDetail);
+    crestFoamRaw *= mix(0.18, 1.0, breakerPatch);
+    // Add extra foam at Jacobian fold (surface crumbling).
+    crestFoamRaw += vWaveFold * bubbles2 * 0.5;
+    crestFoam = smoothstep(0.22, 0.58, crestFoamRaw) * uFoamIntensity;
+  }
 
   // Surf: the bore coming in, then the front that climbs the sand.
   vec4 wave0 = vec4(uWavesA[0].xy, 6.28318530718 / uWavesA[0].w, uWavesB[0].z);
