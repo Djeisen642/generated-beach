@@ -60,15 +60,17 @@ export const WORLD_CONFIG = {
   normalSampleEpsilon: 0.25,
   // Share of each wave period the water spends draining. Field backwash runs 20-40% longer than uprush.
   swashBackwashShare: 0.57,
+  // A wave is still draining when the next one lands, so two are on the sand at once.
+  swashOverlap: 1.3,
   // How much crests slow near shore, and over what distance.
   shoalBunching: 0.6,
   shoalReachMeters: 10,
   // Bigger waves break further out.
-  breakMetersPerAmplitude: 45,
-  breakMinMeters: 8,
-  breakMaxMeters: 18,
-  // Faster phase travel makes shoreward motion legible without raising wave height.
-  waveSpeedScale: 0.68,
+  breakMetersPerAmplitude: 80,
+  breakMinMeters: 14,
+  breakMaxMeters: 30,
+  // Water about a metre deep carries a crest at sqrt(g * h), which sets the wavelength for a period.
+  surfDepthMeters: 1,
 } as const;
 
 export const MESH_SEGMENTS = {
@@ -356,45 +358,41 @@ export const WAVE_REGIME_PRESETS: Readonly<Record<WaveRegime, WaveRegimePreset>>
   calm: {
     id: 'calm',
     primaryAmplitude: { min: 0.14, max: 0.22 },
-    primaryWavelength: { min: 15, max: 21 },
     steepness: { min: 0.26, max: 0.36 },
     chopScale: 0.65,
     foamIntensity: { min: 0.55, max: 0.72 },
     swashRunup: { min: 2.2, max: 3.4 },
-    swashPeriod: { min: 8.5, max: 11.5 },
+    swashPeriod: { min: 6.5, max: 8.0 },
     audioGainScale: 0.4,
   },
   rolling: {
     id: 'rolling',
     primaryAmplitude: { min: 0.24, max: 0.34 },
-    primaryWavelength: { min: 17, max: 25 },
     steepness: { min: 0.36, max: 0.48 },
     chopScale: 0.9,
     foamIntensity: { min: 0.75, max: 0.95 },
     swashRunup: { min: 3.4, max: 5.0 },
-    swashPeriod: { min: 7.4, max: 10.2 },
+    swashPeriod: { min: 6.0, max: 7.5 },
     audioGainScale: 0.7,
   },
   breezy: {
     id: 'breezy',
     primaryAmplitude: { min: 0.22, max: 0.32 },
-    primaryWavelength: { min: 12, max: 18 },
     steepness: { min: 0.38, max: 0.5 },
     chopScale: 1.35,
     foamIntensity: { min: 0.85, max: 1.08 },
     swashRunup: { min: 3.1, max: 4.5 },
-    swashPeriod: { min: 6.2, max: 8.6 },
+    swashPeriod: { min: 5.5, max: 7.0 },
     audioGainScale: 0.82,
   },
   swell: {
     id: 'swell',
     primaryAmplitude: { min: 0.36, max: 0.48 },
-    primaryWavelength: { min: 22, max: 30 },
     steepness: { min: 0.44, max: 0.56 },
     chopScale: 1.05,
     foamIntensity: { min: 0.95, max: 1.2 },
     swashRunup: { min: 4.6, max: 6.4 },
-    swashPeriod: { min: 8.2, max: 11.0 },
+    swashPeriod: { min: 7.0, max: 8.5 },
     audioGainScale: 1,
   },
 };

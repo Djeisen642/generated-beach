@@ -2,8 +2,8 @@ import * as THREE from "three";
 import { WORLD_CONFIG } from "../constants";
 import {
   breakDistance,
-  cyclesSinceArrival,
-  swashShape,
+  shoreCycles,
+  swashRunup,
   wavePhase,
 } from "../procedural/surf";
 import type { ProceduralTextureSet } from "../textures/proceduralTextures";
@@ -159,7 +159,7 @@ export function createOceanSystem(
     (uniforms.uTime as { value: number }).value = t;
 
     const fBreak = wavePhase(focalX, breakDistance(w0.amplitude), t, w0);
-    const runup = swashShape(cyclesSinceArrival(focalX, t, w0));
+    const runup = Math.min(1, swashRunup(shoreCycles(focalX, t, w0)));
     const swellEnergy = Math.max(0, Math.min(1, 0.5 + 0.42 * Math.sin(fBreak)));
     const breakEnergy = Math.max(
       0,

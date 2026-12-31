@@ -38,8 +38,46 @@ export function wavePhase(x: number, offshore: number, time: number, wave: WaveC
   return k * travelled + wave.phase - wave.speed * k * time;
 }
 
-export function cyclesSinceArrival(x: number, time: number, wave: WaveComponent): number {
-  return fract((Math.PI / 2 - wavePhase(x, 0, time, wave)) / TWO_PI);
+/** Wave count at the shoreline: it passes a whole number as each crest arrives. */
+export function shoreCycles(x: number, time: number, wave: WaveComponent): number {
+  return (Math.PI / 2 - wavePhase(x, 0, time, wave)) / TWO_PI;
+}
+
+/** A repeatable 0 to 1 draw for one wave. */
+function draw(index: number, salt: number): number {
+  const wrapped = ((index % 997) + 997) % 997;
+  return fract(Math.sin(wrapped * 12.9898 + salt * 78.233) * 43758.5453);
+}
+
+/**
+ * How far this wave climbs relative to a typical one. Heights follow a Rayleigh draw, and a slow
+ * swell in the index groups the bigger ones into sets of about three.
+ */
+export function waveSize(index: number): number {
+  const height = Math.sqrt(-Math.log(Math.max(1 - draw(index, 1), 0.02))) / 0.886;
+  const set = 1 + 0.24 * Math.sin(index * 0.9) + 0.12 * Math.sin(index * 0.37 + 2);
+  // Run-up grows with about the square root of wave height.
+  return Math.max(0.6, Math.min(1.45, Math.sqrt((0.3 + 0.7 * height) * set)));
+}
+
+/** Each wave reaches the sand a little early or late, in cycles. */
+export function waveDelay(index: number): number {
+  return draw(index, 2) * 0.18;
+}
+
+/** Run-up of one wave: zero before it lands and after it has drained. */
+export function waveRunup(index: number, cycles: number): number {
+  const start = index + waveDelay(index);
+  const duration = (index + 1 + waveDelay(index + 1) - start) * WORLD_CONFIG.swashOverlap;
+  const since = (cycles - start) / duration;
+  return since <= 0 || since >= 1 ? 0 : swashShape(since) * waveSize(index);
+}
+
+/** Water's edge at a moment, where 1 is the top of a typical wave. */
+export function swashRunup(cycles: number): number {
+  let index = Math.floor(cycles);
+  if (cycles < index + waveDelay(index)) index -= 1;
+  return Math.max(waveRunup(index, cycles), waveRunup(index - 1, cycles));
 }
 
 export function breakDistance(amplitude: number): number {
@@ -55,6 +93,7 @@ const float SWASH_BACKWASH = ${glsl(BACKWASH)};
 const float SWASH_UPRUSH = 1.0 - SWASH_BACKWASH;
 const float SHOAL_BUNCHING = ${glsl(shoalBunching)};
 const float SHOAL_REACH = ${glsl(shoalReachMeters)};
+const float SWASH_OVERLAP = ${glsl(WORLD_CONFIG.swashOverlap)};
 
 float swashShape(float sinceArrival) {
   float a = fract(sinceArrival);
@@ -76,42 +115,85 @@ float wavePhase(vec2 dir, float k, float phase0, float omega, float x, float off
   return k * (n.x * x - n.y * shoalDistance(offshore)) + phase0 - omega * time;
 }
 
-// Tongues of water that run ahead of or behind their neighbours along the beach.
-float swashLobe(float x) {
-  return sin(x * 1.35 + 1.7 * sin(x * 0.41)) * 0.6 + sin(x * 2.9 + 1.9 * sin(x * 0.67) + 2.0) * 0.4;
+float waveDraw(float index, float salt) {
+  return fract(sin(mod(index, 997.0) * 12.9898 + salt * 78.233) * 43758.5453);
 }
 
-// Cycles since the primary crest reached the shoreline at x.
-float swashArrival(float x, float time, vec4 wave0, float omega0) {
-  float shorePhase = wavePhase(wave0.xy, wave0.z, wave0.w, omega0, x, 0.0, time);
-  return fract((1.57079632679 - shorePhase) / 6.28318530718 - swashLobe(x) * 0.035);
+float waveSize(float index) {
+  float height = sqrt(-log(max(1.0 - waveDraw(index, 1.0), 0.02))) / 0.886;
+  float set = 1.0 + 0.24 * sin(index * 0.9) + 0.12 * sin(index * 0.37 + 2.0);
+  return clamp(sqrt((0.3 + 0.7 * height) * set), 0.6, 1.45);
 }
 
-// Furthest the water climbs at x, metres inland of the shoreline.
-float swashReach(float x, float maxRunup) {
-  return maxRunup * 1.15 * (1.0 + 0.16 * swashLobe(x * 0.62 + 4.0));
+// Tongues of water that run ahead of or behind their neighbours. New for every wave.
+float swashLobe(float x, float index) {
+  float broad = 0.8 + 0.8 * waveDraw(index, 3.0);
+  float fine = 2.1 + 1.5 * waveDraw(index, 4.0);
+  return sin(x * broad + 6.283 * waveDraw(index, 5.0) + 1.7 * sin(x * 0.41 + 6.283 * waveDraw(index, 6.0))) * 0.62
+       + sin(x * fine + 1.9 * sin(x * 0.67) + 6.283 * waveDraw(index, 7.0)) * 0.38;
 }
 
+// When wave number index starts up the sand at x. Some come in slanted.
+float swashStart(float x, float index) {
+  float slant = (waveDraw(index, 8.0) - 0.5) * 0.006 * clamp(x, -25.0, 25.0);
+  return index + waveDraw(index, 2.0) * 0.18 + slant + swashLobe(x, index) * 0.04;
+}
+
+// Furthest wave number index climbs at x, metres inland of the shoreline.
+float swashReach(float x, float index, float maxRunup) {
+  float ragged = (0.08 + 0.16 * waveDraw(index, 9.0)) * swashLobe(x * 0.62 + 4.0, index);
+  // Capped so the biggest sets stop short of where you stand.
+  return min(maxRunup * 1.1 * waveSize(index) * (1.0 + ragged), 8.8);
+}
+
+// Wave count at the shoreline: it passes a whole number as each crest arrives.
+float shoreCycles(float x, float time, vec4 wave0, float omega0) {
+  return (1.57079632679 - wavePhase(wave0.xy, wave0.z, wave0.w, omega0, x, 0.0, time)) / 6.28318530718;
+}
+
+// The wave now on the sand.
+float swashIndex(float x, float cycles) {
+  float index = floor(cycles);
+  if (cycles < swashStart(x, index)) index -= 1.0;
+  return index;
+}
+
+// One wave's edge, metres inland: zero before it lands and after it has drained.
+float waveOffset(float x, float index, float cycles, float maxRunup) {
+  float start = swashStart(x, index);
+  float since = (cycles - start) / ((swashStart(x, index + 1.0) - start) * SWASH_OVERLAP);
+  if (since <= 0.0 || since >= 1.0) return 0.0;
+  float s = swashShape(since);
+  float fingers = sin(x * 5.3 + 6.283 * waveDraw(index, 10.0) + 2.0 * sin(x * 1.1)) * 0.11 * smoothstep(0.1, 0.8, s);
+  return s * swashReach(x, index, maxRunup) + fingers;
+}
+
+// The water's edge: a new wave rushes up over the one still draining.
 float swashRunupOffset(float x, float time, float maxRunup, vec4 wave0, float omega0) {
-  float s = swashShape(swashArrival(x, time, wave0, omega0));
-  float fingers = sin(x * 5.3 + 2.0 * sin(x * 1.1)) * 0.09 * smoothstep(0.1, 0.8, s);
-  return s * swashReach(x, maxRunup) + fingers;
+  float cycles = shoreCycles(x, time, wave0, omega0);
+  float index = swashIndex(x, cycles);
+  return max(waveOffset(x, index, cycles, maxRunup), waveOffset(x, index - 1.0, cycles, maxRunup));
 }
 
-// Cycles since the crest that is breaking toward shore passed this point.
-float boreAge(float x, float offshore, float time, vec4 wave0, float omega0) {
-  float travel = wave0.z * normalize(wave0.xy).y * shoalDistance(offshore) / 6.28318530718;
-  return fract(swashArrival(x, time, wave0, omega0) + travel);
-}
-
-// Where between the break point and the shoreline the bore is running.
 float boreZone(float offshore, float breakAt) {
   return (1.0 - smoothstep(breakAt * 0.7, breakAt * 1.1, offshore)) * smoothstep(-0.5, 0.8, offshore);
 }
 
-float boreHeight(float x, float offshore, float time, vec4 wave0, float omega0, float amplitude, float breakAt) {
-  float q = boreAge(x, offshore, time, wave0, omega0);
-  float face = max(exp(-6.0 * q), smoothstep(0.88, 1.0, q));
-  return face * boreZone(offshore, breakAt) * amplitude * mix(0.5, 1.0, smoothstep(0.0, breakAt * 0.5, offshore));
+// x: height of the white water running in, y: its foam, both 0 to about 1.4.
+vec2 bore(float x, float offshore, float time, vec4 wave0, float omega0, float breakAt) {
+  float cycles = shoreCycles(x, time, wave0, omega0)
+               + wave0.z * normalize(wave0.xy).y * shoalDistance(offshore) / 6.28318530718;
+  float nearest = floor(cycles);
+  vec2 result = vec2(0.0);
+  for (int k = -1; k <= 1; k++) {
+    float index = nearest + float(k);
+    float since = cycles - swashStart(x, index);
+    float face = since >= 0.0 ? exp(-6.0 * since) : smoothstep(-0.12, 0.0, since);
+    float froth = since >= 0.0 ? exp(-since * 6.28318530718 / omega0 / 2.5) : smoothstep(-0.05, 0.0, since);
+    float size = waveSize(index);
+    // Bigger waves break further out.
+    result = max(result, vec2(face, froth) * size * size * boreZone(offshore, breakAt * size));
+  }
+  return result;
 }
 `;
