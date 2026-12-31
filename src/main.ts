@@ -19,6 +19,7 @@ import {
 import { createSkySystem } from "./scene/sky";
 import "./styles.css";
 import { createProceduralTextures } from "./textures/proceduralTextures";
+import { createFpsCounter } from "./ui/fpsCounter";
 import { enableTapFullscreen } from "./ui/fullscreen";
 import { renderWebGLFallback } from "./ui/overlay";
 
@@ -91,6 +92,9 @@ function bootstrap(): void {
     initialSize.width,
     initialSize.height,
   );
+  const countFrame = new URLSearchParams(window.location.search).has("fps")
+    ? createFpsCounter(overlayEl, () => beachRenderer.renderer.getPixelRatio())
+    : undefined;
   let rafId = 0;
   let elapsed = 0;
   let lastNow = performance.now();
@@ -128,6 +132,7 @@ function bootstrap(): void {
     const rawDt = (now - lastNow) * 0.001;
     lastNow = now;
     beachRenderer.measureFrame(rawDt);
+    countFrame?.(rawDt);
     const dt = Math.max(0, Math.min(rawDt, RENDER_CONFIG.maxDeltaSeconds));
     elapsed += dt;
 
