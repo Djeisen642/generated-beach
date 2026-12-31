@@ -138,11 +138,12 @@ void main() {
   float omega0 = uWavesB[0].y;
   float boreAmp = uWavesA[0].z * 0.9;
   float offshore0 = shoreZ - z0;
-  float bore = boreHeight(x0, offshore0, uTime, wave0, omega0, boreAmp, uBreakAt);
-  float boreSlope = (boreHeight(x0, offshore0 - 0.2, uTime, wave0, omega0, boreAmp, uBreakAt)
-                   - boreHeight(x0, offshore0 + 0.2, uTime, wave0, omega0, boreAmp, uBreakAt)) / 0.4;
-  displaced.y += bore;
-  bitangent.y += boreSlope;
+  float rise = bore(x0, offshore0, uTime, wave0, omega0, uBreakAt).x
+             * boreAmp * mix(0.5, 1.0, smoothstep(0.0, uBreakAt * 0.5, offshore0));
+  float riseSlope = (bore(x0, offshore0 - 0.2, uTime, wave0, omega0, uBreakAt).x
+                   - bore(x0, offshore0 + 0.2, uTime, wave0, omega0, uBreakAt).x) * boreAmp / 0.4;
+  displaced.y += rise;
+  bitangent.y += riseSlope;
 
   // Run-up starts as the primary crest reaches the shoreline.
   float runupOffset = swashRunupOffset(x0, uTime, uSwashRunup, wave0, omega0);
@@ -368,7 +369,7 @@ void main() {
 
   // Surf: the bore coming in, then the front that climbs the sand.
   vec4 wave0 = vec4(uWavesA[0].xy, 6.28318530718 / uWavesA[0].w, uWavesB[0].z);
-  float bore = boreFoam(vWorldPos.xz, uTime, wave0, uWavesB[0].y, uBreakAt);
+  float incoming = boreFoam(vWorldPos.xz, uTime, wave0, uWavesB[0].y, uBreakAt);
   float swashFoam = swashSurface(vWorldPos.xz, uTime, uSwashRunup, wave0, uWavesB[0].y).x;
 
   // Open-water whitecaps — small, only close to camera.
@@ -376,7 +377,7 @@ void main() {
                   + skyNoise(vWorldPos.xz * 2.1 + normalize(uWaveDirection) * uTime * 0.014) * 0.4;
   float whitecaps = smoothstep(0.72, 0.94, capNoise) * (1.0 - smoothstep(10.0, 70.0, dist)) * 0.18 * uFoamIntensity;
 
-  float surfFoam = max(bore, swashFoam) * min(uFoamIntensity + 0.25, 1.0);
+  float surfFoam = max(incoming, swashFoam) * min(uFoamIntensity + 0.25, 1.0);
   float totalFoam = clamp(max(max(crestFoam, surfFoam), whitecaps), 0.0, 1.0);
 
   // Foam colour: lit by sky + sun, slightly warm on sunlit face.

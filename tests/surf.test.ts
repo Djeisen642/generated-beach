@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { WORLD_CONFIG } from '../src/constants';
 import { generateBeachConfig } from '../src/procedural/beachConfig';
-import { cyclesSinceArrival, swashShape, wavePhase } from '../src/procedural/surf';
+import {
+  shoreCycles,
+  swashRunup,
+  swashShape,
+  waveDelay,
+  wavePhase,
+  waveSize,
+} from '../src/procedural/surf';
 
 const SEEDS = [1, 42, 999999, 0xdeadbeef];
 const uprush = 1 - WORLD_CONFIG.swashBackwashShare;
@@ -39,11 +46,44 @@ describe('incoming waves', () => {
     }
   });
 
-  it('starts the run-up when a crest reaches the shoreline', () => {
+  it('counts a new wave as each crest reaches the shoreline', () => {
     const wave = generateBeachConfig(42).waves[0];
     const period = wave.wavelength / wave.speed;
-    const arrival = (1 - cyclesSinceArrival(0, 0, wave)) * period;
+    const next = Math.ceil(shoreCycles(0, 0, wave));
+    const arrival = (next - shoreCycles(0, 0, wave)) * period;
     expect(Math.sin(wavePhase(0, 0, arrival, wave))).toBeCloseTo(1);
-    expect(swashShape(cyclesSinceArrival(0, arrival + 1e-6, wave))).toBeCloseTo(0, 3);
+  });
+});
+
+describe('wave to wave variety', () => {
+  const sizes = Array.from({ length: 200 }, (_, index) => waveSize(index));
+
+  it('mixes small waves with the occasional big one', () => {
+    expect(Math.min(...sizes)).toBeLessThan(0.75);
+    const big = sizes.filter((size) => size > 1.25).length;
+    expect(big).toBeGreaterThan(5);
+    expect(big).toBeLessThan(60);
+  });
+
+  it('does not fall into a short loop', () => {
+    for (let period = 1; period <= 40; period += 1) {
+      const differences = sizes.slice(period).map((size, i) => Math.abs(size - sizes[i]));
+      const mean = differences.reduce((sum, d) => sum + d, 0) / differences.length;
+      expect(mean).toBeGreaterThan(0.08);
+    }
+  });
+
+  it('varies when each wave arrives', () => {
+    const delays = Array.from({ length: 50 }, (_, index) => waveDelay(index));
+    expect(Math.max(...delays) - Math.min(...delays)).toBeGreaterThan(0.12);
+  });
+
+  it('never jumps as one wave hands over to the next', () => {
+    let previous = swashRunup(0);
+    for (let cycles = 0.001; cycles < 60; cycles += 0.001) {
+      const now = swashRunup(cycles);
+      expect(Math.abs(now - previous)).toBeLessThan(0.02);
+      previous = now;
+    }
   });
 });

@@ -10,6 +10,8 @@ On a sloping beach the shoreline moves almost ballistically under gravity: the u
 
 The leading edge is uneven along the beach, so tongues of water arrive at slightly different times and reach different heights. Foam rides the front on the way up; on the way down it opens into holes, some is stranded on the sand and fades over a few seconds (open-ocean whitecap foam decays with time constants of roughly 2 to 5 s), and a thin line marks the highest reach. Sand left behind loses its gloss quickly and stays dark for longer.
 
+No two waves should match. Individual wave heights in a sea state follow roughly a Rayleigh distribution and tend to arrive in groups of about three. Each wave here draws its own height (run-up scales with about its square root), arrival time, slant and edge shape. Sets come every seven waves or so, which is much more often than the biggest real sets, a deliberate compression so that a short visit sees one.
+
 Compare frames from the same seed over time when checking motion; a single screenshot cannot establish it.
 
 ## Sunlight and water reflections
@@ -29,6 +31,7 @@ Wet sand also needs to respond to the moving swash boundary. Darkening alone can
 - Coastal Wiki, [“Swash”](https://www.coastalwiki.org/wiki/Swash). Ballistic run-up and backwash duration.
 - Wikipedia, [“Swash”](https://en.wikipedia.org/wiki/Swash). Uprush and backwash velocity through each phase.
 - D. Pritchard and A. J. Hogg, [“On the transport of suspended sediment by a swash event on a plane beach”](https://people.maths.bris.ac.uk/~maajh/PDFPapers/CoastalSwash.pdf). Shen and Meyer shoreline trajectory.
+- University of Hawaii Sea Level Center, [“Why do surf heights in Hawaii vary so greatly”](https://uhslc.soest.hawaii.edu/outreach/vary/why_surf_varies.html). Wave sets and the Rayleigh distribution.
 - A. Callaghan et al., [“Observed variation in the decay time of oceanic whitecap foam”](https://data-ww3.ifremer.fr/BIB/Callaghan_etal_JGR2012.pdf), *JGR*, 2012. Foam decay times.
 
 - Mark Finch, [“Effective Water Simulation from Physical Models”](https://developer.nvidia.com/gpugems/gpugems/part-i-natural-effects/chapter-1-effective-water-simulation-physical-models), *GPU Gems*, Chapter 1. Practical wave-surface modeling and reflection techniques.
