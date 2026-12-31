@@ -77,11 +77,11 @@ vec3 swashSurface(vec2 p, float time, float maxRunup, vec4 wave0, float omega0) 
     wet = max(wet, gone * pow(fade, 1.0 / 8.0));
     gloss = max(gloss, gone * pow(fade, 1.0 / 1.1));
 
-    // Foam left behind stays where it landed and pops over a few seconds.
+    // Foam left behind stays where it landed and pops over several seconds.
     float stranded = 0.0;
     if (gone > 0.0) {
-      stranded = foamPatches(p * 6.5 + seed, mix(0.56, 0.78, clamp(age / 4.0, 0.0, 1.0)))
-               * gone * pow(fade, 1.0 / 2.5);
+      stranded = foamPatches(p * 6.5 + seed, mix(0.54, 0.77, clamp(age / 5.0, 0.0, 1.0)))
+               * gone * pow(fade, 1.0 / 3.5);
     }
     float topAge = (cycles - start - duration * SWASH_UPRUSH) * period;
     float mark = (1.0 - smoothstep(0.03, 0.14, abs(inland - reach + ragged * 0.4)))
@@ -91,7 +91,9 @@ vec3 swashSurface(vec2 p, float time, float maxRunup, vec4 wave0, float omega0) 
   }
 
   float grain = 0.78 + 0.22 * skyNoise(p * 11.0);
-  float foam = clamp(max(max(lip, riding * 0.8), left * (1.0 - covered)) * grain, 0.0, 1.0);
+  // Old foam still shows through the thin water that runs back over it, but not out to sea.
+  float lace = left * (1.0 - covered * 0.4) * smoothstep(-1.0, 0.0, level);
+  float foam = clamp(max(max(lip, riding * 0.8), lace) * grain, 0.0, 1.0);
   return vec3(foam, max(wet, covered), max(gloss, covered));
 }
 `;
