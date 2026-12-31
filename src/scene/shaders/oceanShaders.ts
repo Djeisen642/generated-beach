@@ -117,7 +117,8 @@ void main() {
       float big = bignessAt(count);
       phase = (0.25 - count) * TWO_PI;
       stretch -= (1.0 - 1.0 / uBigSets.w) * big * exp(-max(wavelengthsOut, 0.0));
-      crest = uBigSets.z * big;
+      // The extra height builds as it shoals; a sharp crest far out breaks up into teeth.
+      crest = uBigSets.z * big * (1.0 - smoothstep(uBreakAt * 0.7, uBreakAt * 1.3, offshore));
       foamOnset = smoothstep(uBreakerGamma * 0.62, uBreakerGamma * 1.18, bIdx * (1.0 + crest));
     }
 

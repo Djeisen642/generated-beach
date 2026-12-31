@@ -263,8 +263,8 @@ vec2 bore(float x, float offshore, float time, vec4 wave0, float omega0, float b
     float face = since >= 0.0 ? exp(-6.0 * since) : smoothstep(-0.12, 0.0, since);
     float froth = since >= 0.0 ? exp(-since * 6.28318530718 / omega0 / 2.5) : smoothstep(-0.05, 0.0, since);
     float size = waveSize(index);
-    // Bigger waves break further out.
-    result = max(result, vec2(face, froth) * size * size * boreZone(offshore, breakAt * size));
+    // Bigger waves break further out, but only so far: the mesh is too coarse there for a tall step.
+    result = max(result, vec2(face, froth) * size * size * boreZone(offshore, breakAt * min(size, 1.2)));
   }
   return result;
 }
