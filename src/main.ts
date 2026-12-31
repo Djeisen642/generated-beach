@@ -139,6 +139,7 @@ function bootstrap(): void {
 
     const rawDt = (now - lastNow) * 0.001;
     lastNow = now;
+    beachRenderer.measureFrame(rawDt);
     const dt = Math.max(0, Math.min(rawDt, RENDER_CONFIG.maxDeltaSeconds));
     elapsed += dt;
 
