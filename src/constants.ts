@@ -67,8 +67,8 @@ export const WORLD_CONFIG = {
   breakMetersPerAmplitude: 45,
   breakMinMeters: 8,
   breakMaxMeters: 18,
-  // Faster phase travel makes shoreward motion legible without raising wave height.
-  waveSpeedScale: 0.68,
+  // Water about a metre deep carries a crest at sqrt(g * h), which sets the wavelength for a period.
+  surfDepthMeters: 1,
 } as const;
 
 export const MESH_SEGMENTS = {
@@ -356,7 +356,6 @@ export const WAVE_REGIME_PRESETS: Readonly<Record<WaveRegime, WaveRegimePreset>>
   calm: {
     id: 'calm',
     primaryAmplitude: { min: 0.14, max: 0.22 },
-    primaryWavelength: { min: 15, max: 21 },
     steepness: { min: 0.26, max: 0.36 },
     chopScale: 0.65,
     foamIntensity: { min: 0.55, max: 0.72 },
@@ -367,7 +366,6 @@ export const WAVE_REGIME_PRESETS: Readonly<Record<WaveRegime, WaveRegimePreset>>
   rolling: {
     id: 'rolling',
     primaryAmplitude: { min: 0.24, max: 0.34 },
-    primaryWavelength: { min: 17, max: 25 },
     steepness: { min: 0.36, max: 0.48 },
     chopScale: 0.9,
     foamIntensity: { min: 0.75, max: 0.95 },
@@ -378,7 +376,6 @@ export const WAVE_REGIME_PRESETS: Readonly<Record<WaveRegime, WaveRegimePreset>>
   breezy: {
     id: 'breezy',
     primaryAmplitude: { min: 0.22, max: 0.32 },
-    primaryWavelength: { min: 12, max: 18 },
     steepness: { min: 0.38, max: 0.5 },
     chopScale: 1.35,
     foamIntensity: { min: 0.85, max: 1.08 },
@@ -389,7 +386,6 @@ export const WAVE_REGIME_PRESETS: Readonly<Record<WaveRegime, WaveRegimePreset>>
   swell: {
     id: 'swell',
     primaryAmplitude: { min: 0.36, max: 0.48 },
-    primaryWavelength: { min: 22, max: 30 },
     steepness: { min: 0.44, max: 0.56 },
     chopScale: 1.05,
     foamIntensity: { min: 0.95, max: 1.2 },
