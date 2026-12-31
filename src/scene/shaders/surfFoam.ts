@@ -85,8 +85,9 @@ vec4 swashSurface(vec2 p, float time, float maxRunup, vec4 wave0, float omega0) 
                * gone * pow(fade, 1.0 / 3.5);
     }
     float topAge = (cycles - start - duration * SWASH_UPRUSH) * period;
-    float mark = (1.0 - smoothstep(0.03, 0.14, abs(inland - reach + ragged * 0.4)))
-               * step(0.0, topAge);
+    // The line it leaves lies just inside its furthest edge, so it is born under the front
+    // and shows only as the water draws off it, not drawn along bare sand.
+    float mark = (1.0 - smoothstep(0.03, 0.14, abs(level - reach + 0.05))) * step(0.0, topAge);
     if (mark > 0.0) mark *= exp(-max(topAge, 0.0) / 4.0) * foamPatches(p * 4.0 + seed, 0.34);
     left = max(left, max(stranded * 0.65, mark * 0.6));
   }
