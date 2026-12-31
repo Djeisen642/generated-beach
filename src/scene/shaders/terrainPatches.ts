@@ -18,7 +18,12 @@ export function patchBeachTerrainMaterial(
     uTime: { value: 0 },
     uSwashRunup: { value: config.swashRunup },
     uBigSets: {
-      value: new THREE.Vector3(config.bigSets.span, config.bigSets.size, config.bigSets.crest),
+      value: new THREE.Vector4(
+        config.bigSets.span,
+        config.bigSets.size,
+        config.bigSets.crest,
+        config.bigSets.speed,
+      ),
     },
     uSwashWave0: {
       value: new THREE.Vector4(

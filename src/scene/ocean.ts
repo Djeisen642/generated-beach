@@ -3,6 +3,7 @@ import { WORLD_CONFIG } from "../constants";
 import {
   breakDistance,
   shoreCycles,
+  crestCount,
   swashRunup,
   wavePhase,
 } from "../procedural/surf";
@@ -102,7 +103,12 @@ export function createOceanSystem(
     uBreakerGamma: { value: WORLD_CONFIG.breakerGamma },
     uBreakAt: { value: breakDistance(config.waves[0].amplitude) },
     uBigSets: {
-      value: new THREE.Vector3(config.bigSets.span, config.bigSets.size, config.bigSets.crest),
+      value: new THREE.Vector4(
+        config.bigSets.span,
+        config.bigSets.size,
+        config.bigSets.crest,
+        config.bigSets.speed,
+      ),
     },
     uWavesA: { value: wavesA },
     uWavesB: { value: wavesB },
@@ -163,8 +169,11 @@ export function createOceanSystem(
   const update = (t: number): WaveAudioFrame => {
     (uniforms.uTime as { value: number }).value = t;
 
-    const fBreak = wavePhase(focalX, breakDistance(w0.amplitude), t, w0);
-    const runup = Math.min(1, swashRunup(shoreCycles(focalX, t, w0), config.bigSets));
+    const shore = shoreCycles(focalX, t, w0);
+    const breakPhase = wavePhase(focalX, breakDistance(w0.amplitude), t, w0);
+    const out = (Math.PI / 2 - breakPhase) / (2 * Math.PI) - shore;
+    const fBreak = Math.PI / 2 - 2 * Math.PI * crestCount(shore, out, config.bigSets);
+    const runup = Math.min(1, swashRunup(shore, config.bigSets));
     const swellEnergy = Math.max(0, Math.min(1, 0.5 + 0.42 * Math.sin(fBreak)));
     const breakEnergy = Math.max(
       0,

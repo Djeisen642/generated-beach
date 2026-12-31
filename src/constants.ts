@@ -303,7 +303,7 @@ export const WAVE_REGIME_PRESETS: Readonly<Record<WaveRegime, WaveRegimePreset>>
     foamIntensity: { min: 0.55, max: 0.72 },
     swashRunup: { min: 2.2, max: 3.4 },
     swashPeriod: { min: 6.5, max: 8.0 },
-    bigSets: { span: 14, size: 1.55, crest: 0.7 },
+    bigSets: { span: 14, size: 1.55, crest: 0.7, speed: 1.7 },
     audioGainScale: 0.4,
   },
   rolling: {
@@ -314,7 +314,7 @@ export const WAVE_REGIME_PRESETS: Readonly<Record<WaveRegime, WaveRegimePreset>>
     foamIntensity: { min: 0.75, max: 0.95 },
     swashRunup: { min: 3.4, max: 5.0 },
     swashPeriod: { min: 6.0, max: 7.5 },
-    bigSets: { span: 11, size: 1.75, crest: 0.9 },
+    bigSets: { span: 11, size: 1.75, crest: 0.9, speed: 2.1 },
     audioGainScale: 0.7,
   },
   breezy: {
@@ -325,7 +325,7 @@ export const WAVE_REGIME_PRESETS: Readonly<Record<WaveRegime, WaveRegimePreset>>
     foamIntensity: { min: 0.85, max: 1.08 },
     swashRunup: { min: 3.1, max: 4.5 },
     swashPeriod: { min: 5.5, max: 7.0 },
-    bigSets: { span: 10, size: 1.75, crest: 0.9 },
+    bigSets: { span: 10, size: 1.75, crest: 0.9, speed: 2.1 },
     audioGainScale: 0.82,
   },
   swell: {
@@ -336,7 +336,7 @@ export const WAVE_REGIME_PRESETS: Readonly<Record<WaveRegime, WaveRegimePreset>>
     foamIntensity: { min: 0.95, max: 1.2 },
     swashRunup: { min: 4.6, max: 6.4 },
     swashPeriod: { min: 7.0, max: 8.5 },
-    bigSets: { span: 9, size: 1.9, crest: 1.1 },
+    bigSets: { span: 9, size: 1.9, crest: 1.1, speed: 2.5 },
     audioGainScale: 1,
   },
 };

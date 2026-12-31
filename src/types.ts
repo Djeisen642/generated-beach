@@ -87,6 +87,8 @@ export interface BigSets {
   readonly size: number;
   /** How much higher its crest stands on the way in, as a share. */
   readonly crest: number;
+  /** How much faster it covers the last stretch to the shore, as a multiple. */
+  readonly speed: number;
 }
 
 export interface WaveRegimePreset {

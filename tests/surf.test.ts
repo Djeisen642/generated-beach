@@ -3,6 +3,7 @@ import { WAVE_REGIME_PRESETS, WORLD_CONFIG } from '../src/constants';
 import { generateBeachConfig } from '../src/procedural/beachConfig';
 import {
   bigness,
+  crestCount,
   secondsToBigSet,
   shoreCycles,
   swashRunup,
@@ -78,6 +79,34 @@ describe('wave to wave variety', () => {
     expect(waveSize(peaks(swell)[0], swell.bigSets)).toBeGreaterThan(
       waveSize(peaks(calm)[0], calm.bigSets),
     );
+  });
+
+  it('brings a big wave in faster without folding a crest back, and on time', () => {
+    for (const { bigSets } of Object.values(WAVE_REGIME_PRESETS)) {
+      for (let shore = 0; shore < 30; shore += 0.05) {
+        expect(crestCount(shore, 0, bigSets)).toBe(shore);
+        let last = shore;
+        for (let out = 0.05; out < 3; out += 0.05) {
+          const count = crestCount(shore, out, bigSets);
+          expect(count).toBeGreaterThan(last);
+          last = count;
+        }
+      }
+    }
+    const sets = swell.bigSets;
+    let peak = 0;
+    while (bigness(peak, sets) !== 1) peak += 1;
+    // Where that crest is, in wavelengths out, a given time before it lands.
+    const crestAt = (before: number): number => {
+      let [near, far] = [0, 4];
+      for (let i = 0; i < 40; i++) {
+        const mid = (near + far) / 2;
+        if (crestCount(peak - before, mid, sets) < peak) near = mid;
+        else far = mid;
+      }
+      return near;
+    };
+    expect(crestAt(0.2)).toBeGreaterThan(0.2 * 1.6);
   });
 
   it('can start just ahead of a big set', () => {
