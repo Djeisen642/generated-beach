@@ -312,6 +312,7 @@ export const WAVE_REGIME_PRESETS: Readonly<Record<WaveRegime, WaveRegimePreset>>
     chopScale: 0.65,
     foamIntensity: { min: 0.55, max: 0.72 },
     swashRunup: { min: 2.2, max: 3.4 },
+    swashPeriod: { min: 8.5, max: 11.5 },
     audioGainScale: 0.4,
   },
   rolling: {
@@ -322,6 +323,7 @@ export const WAVE_REGIME_PRESETS: Readonly<Record<WaveRegime, WaveRegimePreset>>
     chopScale: 0.9,
     foamIntensity: { min: 0.75, max: 0.95 },
     swashRunup: { min: 3.4, max: 5.0 },
+    swashPeriod: { min: 7.4, max: 10.2 },
     audioGainScale: 0.7,
   },
   breezy: {
@@ -332,6 +334,7 @@ export const WAVE_REGIME_PRESETS: Readonly<Record<WaveRegime, WaveRegimePreset>>
     chopScale: 1.35,
     foamIntensity: { min: 0.85, max: 1.08 },
     swashRunup: { min: 3.1, max: 4.5 },
+    swashPeriod: { min: 6.2, max: 8.6 },
     audioGainScale: 0.82,
   },
   swell: {
@@ -342,6 +345,7 @@ export const WAVE_REGIME_PRESETS: Readonly<Record<WaveRegime, WaveRegimePreset>>
     chopScale: 1.05,
     foamIntensity: { min: 0.95, max: 1.2 },
     swashRunup: { min: 4.6, max: 6.4 },
+    swashPeriod: { min: 8.2, max: 11.0 },
     audioGainScale: 1,
   },
 };
