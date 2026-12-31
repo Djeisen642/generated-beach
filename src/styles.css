@@ -25,6 +25,27 @@ html, body {
   pointer-events: none;
 }
 
+.privacy-link {
+  position: fixed;
+  right: max(4px, env(safe-area-inset-right, 0px));
+  bottom: max(4px, env(safe-area-inset-bottom, 0px));
+  padding: 10px 12px;
+  font: 12px system-ui, sans-serif;
+  color: rgb(255 255 255 / 60%);
+  text-decoration: none;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 70%);
+}
+
+.privacy-link:hover,
+.privacy-link:focus-visible {
+  color: #fff;
+}
+
+/* Nothing but the beach in full screen. */
+:root:fullscreen .privacy-link {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
