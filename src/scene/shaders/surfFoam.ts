@@ -21,7 +21,7 @@ float boreFoam(vec2 p, float time, vec4 wave0, float omega0, float breakAt) {
 vec4 swashSurface(vec2 p, float time, float maxRunup, vec4 wave0, float omega0) {
   float inland = p.y - sampleShorelineZ(p.x);
   // Past the furthest any wave climbs, the sand is dry.
-  if (inland > min(maxRunup * uBigSets.y * 1.4, 8.8) + 0.8) return vec4(0.0);
+  if (inland > min(maxRunup * uBigSets.y * 1.4, 10.0) + 0.8) return vec4(0.0);
   // Well offshore every foam edge is metres away, and the sand is simply under water.
   if (inland < -4.0) return vec4(0.0, 1.0, 1.0, 1.0);
   float cycles = shoreCycles(p.x, time, wave0, omega0);

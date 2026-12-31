@@ -214,8 +214,10 @@ float swashStart(float x, float index) {
 // Furthest wave number index climbs at x, metres inland of the shoreline.
 float swashReach(float x, float index, float maxRunup) {
   float ragged = (0.08 + 0.16 * waveDraw(index, 9.0)) * swashLobe(x * 0.62 + 4.0, index);
-  // Capped so the biggest sets stop short of where you stand.
-  return min(maxRunup * 1.1 * waveSize(index) * (1.0 + ragged), 8.8);
+  // The biggest ease off as they near eight metres, so they stop short of where you stand
+  // without all flattening against the same line.
+  float climb = maxRunup * 1.1 * waveSize(index);
+  return climb / pow(1.0 + pow(climb / 8.0, 4.0), 0.25) * (1.0 + ragged);
 }
 
 // Wave count at the shoreline: it passes a whole number as each crest arrives.
