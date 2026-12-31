@@ -1,9 +1,11 @@
 import * as THREE from 'three';
+import { SURF_MOTION_GLSL } from '../../procedural/surf';
 import { SHARED_TERRAIN_GLSL } from '../../procedural/terrainHeight';
 import type { BeachConfig } from '../../types';
 import { SKY_MATH_GLSL } from './skyShaders';
+import { SURF_FOAM_GLSL } from './surfFoam';
 
-// Injects wetness, caustics, and foam-sheen into MeshStandardMaterial via onBeforeCompile.
+// Injects wet sand, surf foam and caustics into MeshStandardMaterial via onBeforeCompile.
 export function patchBeachTerrainMaterial(
   material: THREE.MeshStandardMaterial,
   config: BeachConfig,
@@ -67,27 +69,16 @@ export function patchBeachTerrainMaterial(
 
       ${SHARED_TERRAIN_GLSL}
       ${SKY_MATH_GLSL}
+      ${SURF_MOTION_GLSL}
+      ${SURF_FOAM_GLSL}
     ` + shader.fragmentShader.replace(
       '#include <color_fragment>',
       `#include <color_fragment>
 
-      float shoreZ = sampleShorelineZ(vTerrainWorldPos.x);
-      float shoreDist = vTerrainWorldPos.z - shoreZ;
-      float runupOffset = swashRunupOffset(
-        vTerrainWorldPos.x,
-        shoreZ,
-        uTime,
-        uSwashRunup,
-        uSwashWave0,
-        uSwashOmega
-      );
-      float wetEdgeDistance = shoreDist - runupOffset;
-      float wetness = 1.0 - smoothstep(-0.75, 2.0, wetEdgeDistance);
-      wetness *= 1.0 - smoothstep(0.28, 0.78, vTerrainWorldPos.y);
+      vec3 surf = swashSurface(vTerrainWorldPos.xz, uTime, uSwashRunup, uSwashWave0, uSwashOmega);
+      surf *= 1.0 - smoothstep(0.28, 0.78, vTerrainWorldPos.y); // nothing climbs the dunes
 
-      // Clearcoat sheen: wet sand acts like a glossy mirror near the shoreline.
-      // A dark stain alone is wrong — the gloss is what reads as wet.
-      diffuseColor.rgb = mix(diffuseColor.rgb, uSandWetColor, wetness * 0.68);
+      diffuseColor.rgb = mix(diffuseColor.rgb, uSandWetColor * 0.85, surf.y * 0.85);
 
       // Animated underwater caustics on submerged sand.
       float cA = skyNoise(vTerrainWorldPos.xz * 3.8 + vec2(uTime * 0.16, -uTime * 0.12));
@@ -97,11 +88,14 @@ export function patchBeachTerrainMaterial(
                     * max(uSunDir.y, 0.1)
                     * (1.0 - smoothstep(60.0, 120.0, vTerrainDist));
       diffuseColor.rgb += vec3(0.18, 0.28, 0.22) * caustic * 0.35;
+
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.89, 0.91), surf.x * 0.95);
       `,
     ).replace(
       '#include <roughnessmap_fragment>',
       `#include <roughnessmap_fragment>
-      roughnessFactor = mix(roughnessFactor, 0.06, wetness * 0.72);
+      roughnessFactor = mix(roughnessFactor, 0.1, surf.z * 0.68);
+      roughnessFactor = mix(roughnessFactor, 0.9, surf.x);
       `,
     );
   };

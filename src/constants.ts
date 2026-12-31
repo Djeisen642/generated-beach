@@ -52,15 +52,21 @@ export const WORLD_CONFIG = {
   terrainMaxZ: 74,
   oceanWidth: 900,
   oceanMinZ: -640,
-  oceanMaxZ: 28,
+  oceanMaxZ: 16,
   waveComponentCount: 6,
   gravity: 9.81,
   breakerGamma: 0.78,
   maxGerstnerSum: 0.88,
   normalSampleEpsilon: 0.25,
-  swashBreakerDistance: 6.5,
-  swashPeakCycle: 0.72,
-  swashEnvelopePower: 0.55,
+  // Share of each wave period the water spends draining. Field backwash runs 20-40% longer than uprush.
+  swashBackwashShare: 0.57,
+  // How much crests slow near shore, and over what distance.
+  shoalBunching: 0.6,
+  shoalReachMeters: 10,
+  // Bigger waves break further out.
+  breakMetersPerAmplitude: 45,
+  breakMinMeters: 8,
+  breakMaxMeters: 18,
   // Faster phase travel makes shoreward motion legible without raising wave height.
   waveSpeedScale: 0.68,
 } as const;

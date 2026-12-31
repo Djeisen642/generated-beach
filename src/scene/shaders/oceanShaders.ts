@@ -1,11 +1,14 @@
+import { SURF_MOTION_GLSL } from "../../procedural/surf";
 import { SHARED_TERRAIN_GLSL } from "../../procedural/terrainHeight";
 import { SKY_MATH_GLSL } from "./skyShaders";
+import { SURF_FOAM_GLSL } from "./surfFoam";
 
 export const OCEAN_VERTEX_SHADER = /* glsl */ `
 uniform float uTime;
 uniform float uSwashRunup;
 uniform float uGravity;
 uniform float uBreakerGamma;
+uniform float uBreakAt;
 
 // 6 Gerstner waves: xy = dir, z = amplitude A0, w = wavelength L0
 uniform vec4 uWavesA[6];
@@ -17,12 +20,12 @@ varying vec3 vWaveNormal;
 varying float vDepth;
 varying float vFoamBack;   // foam on back-face of crest (not peak!)
 varying float vBreaking;   // breaker dissipation zone
-varying float vSwashMask;
 varying float vShoreDist;
 varying float vRunupOffset;
 varying float vWaveFold;   // Jacobian fold — extra foam where surface folds
 
 ${SHARED_TERRAIN_GLSL}
+${SURF_MOTION_GLSL}
 
 const float TWO_PI = 6.28318530718;
 
@@ -48,12 +51,6 @@ float shoalingCoeff(float L0, float L, float h) {
   return clamp(sqrt(cg0 / cg), 0.92, 1.52);
 }
 
-vec2 shoreNormal(float x) {
-  float eps = 1.0;
-  float dzdx = (sampleShorelineZ(x + eps) - sampleShorelineZ(x - eps)) / (2.0 * eps);
-  return normalize(vec2(-dzdx, 1.0));
-}
-
 void main() {
   vec4 baseWorld = modelMatrix * vec4(position, 1.0);
   float x0 = baseWorld.x;
@@ -64,7 +61,6 @@ void main() {
   float stillDepth = max(0.0, -terrainH);
   float shoreDist  = z0 - shoreZ;
   float farAtten   = smoothstep(-630.0, -420.0, z0);
-  vec2  sNorm      = shoreNormal(x0);
 
   vec3 displaced  = vec3(x0, 0.0, z0);
   vec3 tangent    = vec3(1.0, 0.0, 0.0);
@@ -91,9 +87,8 @@ void main() {
     float L  = solveShallowWavelength(L0, max(stillDepth, 0.08));
     float cR = clamp(L / L0, 0.28, 1.0);
 
-    // Snell refraction toward shore in shallows.
-    float refW = (1.0 - cR) * 0.72;
-    vec2  dir  = normalize(mix(dir0, sNorm, refW));
+    // Crests are measured from the shoreline, so they bend to it and always travel in.
+    vec2  dir  = dir0;
 
     float ks       = (stillDepth > 0.02) ? shoalingCoeff(L0, L, stillDepth) : 1.0;
     float shoaledA = A0 * ks * farAtten * groupEnvelope;
@@ -107,8 +102,9 @@ void main() {
     float amp      = mix(shoaledA, min(shoaledA, satA), bOnset * 0.85);
     amp *= smoothstep(-0.18, 0.45, stillDepth);
 
-    float kEff = TWO_PI / max(L, 1.2);
-    float phase = kEff * dot(dir, vec2(x0, z0)) - omega * uTime + ph0;
+    float offshore = shoreZ - z0;
+    float kEff = k0 * (1.0 + SHOAL_BUNCHING * exp(-max(offshore, 0.0) / SHOAL_REACH));
+    float phase = wavePhase(dir, k0, ph0, omega, x0, offshore, uTime);
 
     float sinP = sin(phase);
     float cosP = cos(phase);
@@ -137,13 +133,19 @@ void main() {
     bitangent  += vec3(-dir.x * dir.y * qEff * kEff * amp * sinP, dir.y * kEff * amp * cosP, -dir.y * dir.y * qEff * kEff * amp * sinP);
   }
 
-  // Keep shoreline run-up phase-locked to the primary incoming crest.
-  float k0p = TWO_PI / uWavesA[0].w;
-  vec4 swashWave0 = vec4(uWavesA[0].xy, k0p, uWavesB[0].z);
-  float runupOffset = swashRunupOffset(
-    x0, shoreZ, uTime, uSwashRunup,
-    swashWave0, uWavesB[0].y
-  );
+  // The broken wave: a step of white water running from the break point to the sand.
+  vec4 wave0 = vec4(uWavesA[0].xy, TWO_PI / uWavesA[0].w, uWavesB[0].z);
+  float omega0 = uWavesB[0].y;
+  float boreAmp = uWavesA[0].z * 0.9;
+  float offshore0 = shoreZ - z0;
+  float bore = boreHeight(x0, offshore0, uTime, wave0, omega0, boreAmp, uBreakAt);
+  float boreSlope = (boreHeight(x0, offshore0 - 0.2, uTime, wave0, omega0, boreAmp, uBreakAt)
+                   - boreHeight(x0, offshore0 + 0.2, uTime, wave0, omega0, boreAmp, uBreakAt)) / 0.4;
+  displaced.y += bore;
+  bitangent.y += boreSlope;
+
+  // Run-up starts as the primary crest reaches the shoreline.
+  float runupOffset = swashRunupOffset(x0, uTime, uSwashRunup, wave0, omega0);
   float runupZ  = shoreZ + runupOffset;
   float behindEdge = runupZ - z0;
   float heightOk   = 1.0 - smoothstep(0.28, 0.78, terrainH);
@@ -179,7 +181,6 @@ void main() {
   vDepth       = max(0.0, depth);
   vFoamBack    = clamp(backFaceFoam * breakPeak + foldFoam, 0.0, 1.5);
   vBreaking    = clamp(breakPeak, 0.0, 1.0);
-  vSwashMask   = clamp(smoothstep(-1.4, 0.5, shoreDist) * smoothstep(-0.25, 0.45, behindEdge) * heightOk, 0.0, 1.0);
   vShoreDist   = shoreDist;
   vRunupOffset = behindEdge;
   vWaveFold    = clamp(totalFold, 0.0, 1.0);
@@ -219,12 +220,19 @@ varying vec3  vWaveNormal;
 varying float vDepth;
 varying float vFoamBack;
 varying float vBreaking;
-varying float vSwashMask;
 varying float vShoreDist;
 varying float vRunupOffset;
 varying float vWaveFold;
 
+uniform float uSwashRunup;
+uniform float uBreakAt;
+uniform vec4 uWavesA[6];
+uniform vec3 uWavesB[6];
+
 ${SKY_MATH_GLSL}
+${SHARED_TERRAIN_GLSL}
+${SURF_MOTION_GLSL}
+${SURF_FOAM_GLSL}
 
 // Multi-octave micro-ripple normal for close-up surface detail.
 vec3 microRippleNormal(vec2 p, float t, float strength) {
@@ -358,22 +366,18 @@ void main() {
   crestFoamRaw += vWaveFold * bubbles2 * 0.5;
   float crestFoam = smoothstep(0.22, 0.58, crestFoamRaw) * uFoamIntensity;
 
-  // Shore swash foam — advects up and drains back with surge.
-  float jitter     = vRunupOffset + (fine - 0.5) * 1.1;
-  float boreLip    = exp(-pow((jitter - 0.2) / 0.3, 2.0)) * vSwashMask * uFoamIntensity;
-  boreLip         *= mix(0.55, 1.0, breakerPatch);
-  boreLip         *= smoothstep(0.2, 0.6, bubbles * 0.7 + foamDetail * 0.3);
-
-  // Lacy trailing film after swash retreats — translucent, shows sand beneath.
-  float trail      = smoothstep(0.0, 0.6, jitter) * exp(-max(0.0, jitter - 0.15) * 1.0) * vSwashMask;
-  float laceFoam   = smoothstep(0.4, 0.8, foamDetail * 0.9 + bubbles2 * 0.2) * trail * 0.5 * uFoamIntensity;
+  // Surf: the bore coming in, then the front that climbs the sand.
+  vec4 wave0 = vec4(uWavesA[0].xy, 6.28318530718 / uWavesA[0].w, uWavesB[0].z);
+  float bore = boreFoam(vWorldPos.xz, uTime, wave0, uWavesB[0].y, uBreakAt);
+  float swashFoam = swashSurface(vWorldPos.xz, uTime, uSwashRunup, wave0, uWavesB[0].y).x;
 
   // Open-water whitecaps — small, only close to camera.
   float capNoise  = skyNoise(vWorldPos.xz * 0.9 - normalize(uWaveDirection) * uTime * 0.02) * 0.6
                   + skyNoise(vWorldPos.xz * 2.1 + normalize(uWaveDirection) * uTime * 0.014) * 0.4;
   float whitecaps = smoothstep(0.72, 0.94, capNoise) * (1.0 - smoothstep(10.0, 70.0, dist)) * 0.18 * uFoamIntensity;
 
-  float totalFoam = clamp(max(max(crestFoam, boreLip), max(laceFoam, whitecaps)), 0.0, 1.0);
+  float surfFoam = max(bore, swashFoam) * min(uFoamIntensity + 0.25, 1.0);
+  float totalFoam = clamp(max(max(crestFoam, surfFoam), whitecaps), 0.0, 1.0);
 
   // Foam colour: lit by sky + sun, slightly warm on sunlit face.
   float foamSunFace = clamp(0.4 + 0.6 * NdotL, 0.0, 1.0);
