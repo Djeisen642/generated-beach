@@ -232,14 +232,18 @@ float swashIndex(float x, float cycles) {
   return index;
 }
 
+// The small tongues along the front of wave number index, metres.
+float swashFingers(float x, float index) {
+  return sin(x * 5.3 + 6.283 * waveDraw(index, 10.0) + 2.0 * sin(x * 1.1)) * 0.11;
+}
+
 // One wave's edge, metres inland: zero before it lands and after it has drained.
 float waveOffset(float x, float index, float cycles, float maxRunup) {
   float start = swashStart(x, index);
   float since = (cycles - start) / ((swashStart(x, index + 1.0) - start) * SWASH_OVERLAP);
   if (since <= 0.0 || since >= 1.0) return 0.0;
   float s = swashShape(since);
-  float fingers = sin(x * 5.3 + 6.283 * waveDraw(index, 10.0) + 2.0 * sin(x * 1.1)) * 0.11 * smoothstep(0.1, 0.8, s);
-  return s * swashReach(x, index, maxRunup) + fingers;
+  return s * swashReach(x, index, maxRunup) + swashFingers(x, index) * smoothstep(0.1, 0.8, s);
 }
 
 // The water's edge: a new wave rushes up over the one still draining.
