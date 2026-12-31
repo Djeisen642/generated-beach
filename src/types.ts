@@ -93,6 +93,7 @@ export interface WaveRegimePreset {
   readonly chopScale: number;
   readonly foamIntensity: { readonly min: number; readonly max: number };
   readonly swashRunup: { readonly min: number; readonly max: number };
+  readonly swashPeriod: { readonly min: number; readonly max: number };
   readonly audioGainScale: number;
 }
 
@@ -121,6 +122,7 @@ export interface BeachConfig {
   readonly windDirection: Vec2;
   readonly waves: readonly WaveComponent[];
   readonly swashRunup: number;
+  readonly swashPeriod: number;
   readonly foamIntensity: number;
   readonly shoreline: ShorelineParams;
   readonly props: PropBudget;
