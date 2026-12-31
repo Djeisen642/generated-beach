@@ -25,34 +25,39 @@ vec3 swashSurface(vec2 p, float time, float maxRunup, vec4 wave0, float omega0) 
   float current = swashIndex(p.x, cycles);
   float period = 6.28318530718 / omega0;
   float ragged = (skyNoise(p * 1.6) - 0.5) * 0.4 + (skyNoise(p * 6.0) - 0.5) * 0.16;
-  float depthBehind = swashRunupOffset(p.x, time, maxRunup, wave0, omega0) - inland + ragged; // positive under water
-  float covered = smoothstep(-0.06, 0.06, depthBehind);
+  float newest = waveOffset(p.x, current, cycles, maxRunup);
+  float older = waveOffset(p.x, current - 1.0, cycles, maxRunup);
+  float covered = smoothstep(-0.06, 0.06, max(newest, older) - inland + ragged); // under water
 
   float lip = 0.0;
   float riding = 0.0;
   float left = 0.0;
   float wet = 0.0;
   float gloss = 0.0;
-  // The wave on the sand now and the two before it, which may have climbed higher.
+  // The waves on the sand now and the one before them, which may have climbed higher.
   for (int back = 0; back < 3; back++) {
     float index = current - float(back);
     float start = swashStart(p.x, index);
-    float duration = swashStart(p.x, index + 1.0) - start;
+    float duration = (swashStart(p.x, index + 1.0) - start) * SWASH_OVERLAP;
     float reach = max(swashReach(p.x, index, maxRunup), 0.1);
     vec2 seed = vec2(waveDraw(index, 11.0), waveDraw(index, 12.0)) * 40.0;
 
-    if (back == 0) {
+    if (back < 2) {
+      float edge = back == 0 ? newest : older;
+      float depthBehind = edge - inland + ragged; // positive under this wave
       float draining = clamp(((cycles - start) / duration - SWASH_UPRUSH) / SWASH_BACKWASH, 0.0, 1.0);
+      // The draining wave's thread shows only where the new one hasn't run over it.
+      float shown = smoothstep(0.0, 0.3, edge) * (back == 0 ? 1.0 : step(newest, older));
       // Thick bubbly front on the way up, a thin thread on the way down.
       float lipWidth = mix(0.45 + 0.35 * waveSize(index), 0.28, draining);
-      lip = smoothstep(-0.04, 0.05, depthBehind)
+      lip = max(lip, smoothstep(-0.04, 0.05, depthBehind)
           * (1.0 - smoothstep(lipWidth * 0.25, lipWidth, depthBehind))
-          * mix(1.0, 0.3, draining);
+          * mix(1.0, 0.3, draining) * shown);
       // Bubbles riding behind the front. Holes open in them as the water drains.
       float behind = smoothstep(0.1, 0.35, depthBehind) * (1.0 - smoothstep(1.2, 3.0, depthBehind));
       float open = mix(0.5, 0.7, draining) + 0.08 * clamp(depthBehind / 2.0, 0.0, 1.0)
                  - 0.14 * (waveSize(index) - 1.0);
-      riding = foamPatches(vec2(p.x * 2.6, -depthBehind * 2.2) + seed, open) * behind;
+      riding = max(riding, foamPatches(vec2(p.x * 2.6, -depthBehind * 2.2) + seed, open) * behind * shown);
     }
 
     float reached = 1.0 - smoothstep(-0.1, 0.15, inland - reach + ragged * 0.4);

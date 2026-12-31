@@ -62,8 +62,8 @@ describe('generateBeachConfig', () => {
       const { waves, swashPeriod } = generateBeachConfig(seed);
       const primary = waves[0];
       expect(primary.wavelength / primary.speed).toBeCloseTo(swashPeriod);
-      expect(swashPeriod).toBeGreaterThan(6);
-      expect(swashPeriod).toBeLessThan(12);
+      expect(swashPeriod).toBeGreaterThanOrEqual(5.5);
+      expect(swashPeriod).toBeLessThanOrEqual(8.5);
       expect(primary.speed).toBeCloseTo(Math.sqrt(9.81), 1);
     }
   });

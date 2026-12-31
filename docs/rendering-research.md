@@ -10,7 +10,7 @@ On a sloping beach the shoreline moves almost ballistically under gravity: the u
 
 The leading edge is uneven along the beach, so tongues of water arrive at slightly different times and reach different heights. Foam rides the front on the way up; on the way down it opens into holes, some is stranded on the sand and fades over a few seconds (open-ocean whitecap foam decays with time constants of roughly 2 to 5 s), and a thin line marks the highest reach. Sand left behind loses its gloss quickly and stays dark for longer.
 
-Pace follows from the swash. A ballistic run-up of length X on slope b takes about sqrt(2X / gb), which is 3 to 5 seconds up for the reaches used here and longer coming down, so a wave arrives every 6 to 11.5 seconds (the wave regime's swash period). The main wave travels at the shallow-water speed sqrt(gh) for a depth of about a metre, about 3 m/s.
+Pace has two clocks. A wave arrives every 5.5 to 8.5 seconds, a common short-swell interval, but each one stays on the sand about 1.3 times as long (roughly 4 seconds up and 5 back), so the next lands while the last is still draining. Locking the two together reads as slow and mechanical. The break point sits 14 to 30 m out, so more than one broken wave can be on its way in. The main wave travels at the shallow-water speed sqrt(gh) for a depth of about a metre, about 3 m/s.
 
 No two waves should match. Individual wave heights in a sea state follow roughly a Rayleigh distribution and tend to arrive in groups of about three. Each wave here draws its own height (run-up scales with about its square root), arrival time, slant and edge shape. Sets come every seven waves or so, which is much more often than the biggest real sets, a deliberate compression so that a short visit sees one.
 

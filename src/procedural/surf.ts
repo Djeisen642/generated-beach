@@ -65,13 +65,19 @@ export function waveDelay(index: number): number {
   return draw(index, 2) * 0.18;
 }
 
-/** Run-up at a moment, where 1 is the top of a typical wave. */
+/** Run-up of one wave: zero before it lands and after it has drained. */
+export function waveRunup(index: number, cycles: number): number {
+  const start = index + waveDelay(index);
+  const duration = (index + 1 + waveDelay(index + 1) - start) * WORLD_CONFIG.swashOverlap;
+  const since = (cycles - start) / duration;
+  return since <= 0 || since >= 1 ? 0 : swashShape(since) * waveSize(index);
+}
+
+/** Water's edge at a moment, where 1 is the top of a typical wave. */
 export function swashRunup(cycles: number): number {
   let index = Math.floor(cycles);
   if (cycles < index + waveDelay(index)) index -= 1;
-  const start = index + waveDelay(index);
-  const duration = index + 1 + waveDelay(index + 1) - start;
-  return swashShape((cycles - start) / duration) * waveSize(index);
+  return Math.max(waveRunup(index, cycles), waveRunup(index - 1, cycles));
 }
 
 export function breakDistance(amplitude: number): number {
@@ -87,6 +93,7 @@ const float SWASH_BACKWASH = ${glsl(BACKWASH)};
 const float SWASH_UPRUSH = 1.0 - SWASH_BACKWASH;
 const float SHOAL_BUNCHING = ${glsl(shoalBunching)};
 const float SHOAL_REACH = ${glsl(shoalReachMeters)};
+const float SWASH_OVERLAP = ${glsl(WORLD_CONFIG.swashOverlap)};
 
 float swashShape(float sinceArrival) {
   float a = fract(sinceArrival);
@@ -151,13 +158,21 @@ float swashIndex(float x, float cycles) {
   return index;
 }
 
+// One wave's edge, metres inland: zero before it lands and after it has drained.
+float waveOffset(float x, float index, float cycles, float maxRunup) {
+  float start = swashStart(x, index);
+  float since = (cycles - start) / ((swashStart(x, index + 1.0) - start) * SWASH_OVERLAP);
+  if (since <= 0.0 || since >= 1.0) return 0.0;
+  float s = swashShape(since);
+  float fingers = sin(x * 5.3 + 6.283 * waveDraw(index, 10.0) + 2.0 * sin(x * 1.1)) * 0.11 * smoothstep(0.1, 0.8, s);
+  return s * swashReach(x, index, maxRunup) + fingers;
+}
+
+// The water's edge: a new wave rushes up over the one still draining.
 float swashRunupOffset(float x, float time, float maxRunup, vec4 wave0, float omega0) {
   float cycles = shoreCycles(x, time, wave0, omega0);
   float index = swashIndex(x, cycles);
-  float start = swashStart(x, index);
-  float s = swashShape(clamp((cycles - start) / (swashStart(x, index + 1.0) - start), 0.0, 1.0));
-  float fingers = sin(x * 5.3 + 6.283 * waveDraw(index, 10.0) + 2.0 * sin(x * 1.1)) * 0.11 * smoothstep(0.1, 0.8, s);
-  return s * swashReach(x, index, maxRunup) + fingers;
+  return max(waveOffset(x, index, cycles, maxRunup), waveOffset(x, index - 1.0, cycles, maxRunup));
 }
 
 float boreZone(float offshore, float breakAt) {
@@ -174,7 +189,7 @@ vec2 bore(float x, float offshore, float time, vec4 wave0, float omega0, float b
     float index = nearest + float(k);
     float since = cycles - swashStart(x, index);
     float face = since >= 0.0 ? exp(-6.0 * since) : smoothstep(-0.12, 0.0, since);
-    float froth = since >= 0.0 ? exp(-since * 6.28318530718 / omega0 / 1.3) : smoothstep(-0.05, 0.0, since);
+    float froth = since >= 0.0 ? exp(-since * 6.28318530718 / omega0 / 2.5) : smoothstep(-0.05, 0.0, since);
     float size = waveSize(index);
     // Bigger waves break further out.
     result = max(result, vec2(face, froth) * size * size * boreZone(offshore, breakAt * size));

@@ -7,6 +7,7 @@ import {
   swashShape,
   waveDelay,
   wavePhase,
+  waveRunup,
   waveSize,
 } from '../src/procedural/surf';
 
@@ -76,6 +77,14 @@ describe('wave to wave variety', () => {
   it('varies when each wave arrives', () => {
     const delays = Array.from({ length: 50 }, (_, index) => waveDelay(index));
     expect(Math.max(...delays) - Math.min(...delays)).toBeGreaterThan(0.12);
+  });
+
+  it('lands each wave while the one before is still draining', () => {
+    for (let index = 1; index < 50; index += 1) {
+      const landing = index + waveDelay(index);
+      expect(waveRunup(index - 1, landing)).toBeGreaterThan(0.1);
+      expect(swashRunup(landing)).toBeGreaterThan(0.1);
+    }
   });
 
   it('never jumps as one wave hands over to the next', () => {
