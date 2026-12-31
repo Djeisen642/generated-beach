@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { TEXTURE_CONFIG } from '../constants';
 import type { BeachConfig } from '../types';
-import type { QualityProfile } from '../scene/deviceProfile';
 
 export interface ProceduralTextureSet {
   readonly sandAlbedo: THREE.CanvasTexture;
@@ -254,7 +253,6 @@ function buildFoamTexture(size: number, seed: number): HTMLCanvasElement {
 export function createProceduralTextures(
   config: BeachConfig,
   maxAnisotropy: number,
-  _profile: QualityProfile,
 ): ProceduralTextureSet {
   const aniso = Math.min(maxAnisotropy, TEXTURE_CONFIG.maxAnisotropyCap);
   const seed  = config.seed & 0xffff;

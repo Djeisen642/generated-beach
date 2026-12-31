@@ -6,7 +6,6 @@ export interface QualityProfile {
   readonly terrainSegZ: number;
   readonly oceanSegX: number;
   readonly oceanSegZ: number;
-  readonly shadowMapSize: number;
   readonly pmremCubeSize: number;
   readonly maxPixelRatio: number;
 }
@@ -26,7 +25,6 @@ export function detectQualityProfile(): QualityProfile {
       terrainSegZ: 90,
       oceanSegX: 120,
       oceanSegZ: 160,
-      shadowMapSize: 1024,
       pmremCubeSize: 128,
       maxPixelRatio: 1,
     };
@@ -39,7 +37,6 @@ export function detectQualityProfile(): QualityProfile {
       terrainSegZ: 170,
       oceanSegX: 240,
       oceanSegZ: 240,
-      shadowMapSize: 2048,
       pmremCubeSize: 256,
       maxPixelRatio: 2,
     };
@@ -51,7 +48,6 @@ export function detectQualityProfile(): QualityProfile {
     terrainSegZ: 130,
     oceanSegX: 180,
     oceanSegZ: 200,
-    shadowMapSize: 1024,
     pmremCubeSize: 192,
     maxPixelRatio: 1.5,
   };
