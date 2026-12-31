@@ -43,7 +43,8 @@ vec4 swashSurface(vec2 p, float time, float maxRunup, vec4 wave0, float omega0) 
     float index = current - float(back);
     float start = swashStart(p.x, index);
     float duration = (swashStart(p.x, index + 1.0) - start) * SWASH_OVERLAP;
-    float reach = max(swashReach(p.x, index, maxRunup), 0.1);
+    // The furthest this wave's water gets here, fingers and all.
+    float reach = max(swashReach(p.x, index, maxRunup) + swashFingers(p.x, index), 0.1);
     vec2 seed = vec2(waveDraw(index, 11.0), waveDraw(index, 12.0)) * 40.0;
 
     if (back < 2) {
@@ -66,9 +67,9 @@ vec4 swashSurface(vec2 p, float time, float maxRunup, vec4 wave0, float omega0) 
       }
     }
 
-    // Wet has to take over before the water has left, or slivers of dry sand flash between them.
-    // So judge it by the same level as the water, with room for the fingers at its edge.
-    float reached = 1.0 - smoothstep(0.12, 0.35, level - reach);
+    // Wet sand is where the water has been and nowhere past it. It has to take over before the
+    // water has left, or slivers of dry sand flash between them, so judge both by the same level.
+    float reached = smoothstep(-0.06, 0.06, reach - level); // as covered, at its furthest
     float height = clamp((level + 0.15) / reach, 0.0, 1.0);
     float uncovered = start + duration * (SWASH_UPRUSH + SWASH_BACKWASH * sqrt(1.0 - height));
     float age = (cycles - uncovered) * period;

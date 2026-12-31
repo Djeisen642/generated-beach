@@ -101,7 +101,8 @@ export function patchBeachTerrainMaterial(
     ).replace(
       '#include <roughnessmap_fragment>',
       `#include <roughnessmap_fragment>
-      roughnessFactor = mix(roughnessFactor, 0.2, surf.z * 0.68);
+      // Bare sand shines less than sand under water, or it flares past the water's edge.
+      roughnessFactor = mix(roughnessFactor, 0.2, surf.z * mix(0.45, 0.68, surf.w));
       roughnessFactor = mix(roughnessFactor, 0.9, surf.x);
       `,
     );
