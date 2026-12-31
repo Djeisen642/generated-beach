@@ -89,10 +89,7 @@ function buildWaveStack(
   return waves;
 }
 
-function buildShoreline(rng: SeededRng, headlandProminence: number): ShorelineParams {
-  const leftActive = rng.chance(0.78);
-  const rightActive = rng.chance(0.78);
-  const baseH = () => rng.range(SHORELINE_RANGES.headlandHeight.min, SHORELINE_RANGES.headlandHeight.max);
+function buildShoreline(rng: SeededRng): ShorelineParams {
   return {
     baseOffsetZ: rng.range(SHORELINE_RANGES.baseOffsetZ.min, SHORELINE_RANGES.baseOffsetZ.max),
     coveAmplitude: rng.range(SHORELINE_RANGES.coveAmplitude.min, SHORELINE_RANGES.coveAmplitude.max),
@@ -109,10 +106,6 @@ function buildShoreline(rng: SeededRng, headlandProminence: number): ShorelinePa
     sandbarDepth: rng.range(SHORELINE_RANGES.sandbarDepth.min, SHORELINE_RANGES.sandbarDepth.max),
     sandbarDist: rng.range(SHORELINE_RANGES.sandbarDist.min, SHORELINE_RANGES.sandbarDist.max),
     sandbarWidth: rng.range(SHORELINE_RANGES.sandbarWidth.min, SHORELINE_RANGES.sandbarWidth.max),
-    leftHeadlandHeight: leftActive ? baseH() * headlandProminence : 0,
-    leftHeadlandX: -rng.range(SHORELINE_RANGES.headlandMinX, SHORELINE_RANGES.headlandMaxX),
-    rightHeadlandHeight: rightActive ? baseH() * headlandProminence : 0,
-    rightHeadlandX: rng.range(SHORELINE_RANGES.headlandMinX, SHORELINE_RANGES.headlandMaxX),
     noiseSeedOffsetX: rng.range(-120, 120),
     noiseSeedOffsetZ: rng.range(-120, 120),
   };
@@ -208,7 +201,7 @@ export function generateBeachConfig(seed: number): BeachConfig {
     swashRunup: rng.range(wavePreset.swashRunup.min, wavePreset.swashRunup.max),
     swashPeriod,
     foamIntensity: rng.range(wavePreset.foamIntensity.min, wavePreset.foamIntensity.max),
-    shoreline: buildShoreline(rng, biomePalette.headlandProminence),
+    shoreline: buildShoreline(rng),
     props: buildProps(rng),
     camera,
   };

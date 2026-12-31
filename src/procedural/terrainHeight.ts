@@ -42,22 +42,6 @@ export function sampleTerrainHeightFromParams(x: number, z: number, s: Shoreline
     Math.sin(x * 0.41 - z * 0.29 + s.noiseSeedOffsetZ) * 0.025;
   height += microSand * smoothstep(-4, 6, d);
 
-  if (s.leftHeadlandHeight > 0.01) {
-    const dx = (x - s.leftHeadlandX) / 22;
-    const dz = (d + 10) / 28;
-    const falloff = Math.exp(-(dx * dx + dz * dz));
-    const ridge = 0.78 + 0.22 * Math.sin(x * 0.26 + z * 0.18 + s.noiseSeedOffsetX);
-    height += s.leftHeadlandHeight * falloff * ridge;
-  }
-
-  if (s.rightHeadlandHeight > 0.01) {
-    const dx = (x - s.rightHeadlandX) / 22;
-    const dz = (d + 10) / 28;
-    const falloff = Math.exp(-(dx * dx + dz * dz));
-    const ridge = 0.78 + 0.22 * Math.sin(x * 0.24 - z * 0.2 + s.noiseSeedOffsetZ);
-    height += s.rightHeadlandHeight * falloff * ridge;
-  }
-
   return height;
 }
 
@@ -99,10 +83,6 @@ uniform float uDuneFreq;
 uniform float uSandbarDepth;
 uniform float uSandbarDist;
 uniform float uSandbarWidth;
-uniform float uLeftHeadlandH;
-uniform float uLeftHeadlandX;
-uniform float uRightHeadlandH;
-uniform float uRightHeadlandX;
 uniform float uNoiseOffsetX;
 uniform float uNoiseOffsetZ;
 
@@ -139,22 +119,6 @@ float sampleTerrainHeight(float x, float z) {
     sin(x * 0.41 - z * 0.29 + uNoiseOffsetZ) * 0.025;
   height += microSand * smoothstep(-4.0, 6.0, d);
 
-  if (uLeftHeadlandH > 0.01) {
-    float dx = (x - uLeftHeadlandX) / 22.0;
-    float dz = (d + 10.0) / 28.0;
-    float falloff = exp(-(dx * dx + dz * dz));
-    float ridge = 0.78 + 0.22 * sin(x * 0.26 + z * 0.18 + uNoiseOffsetX);
-    height += uLeftHeadlandH * falloff * ridge;
-  }
-
-  if (uRightHeadlandH > 0.01) {
-    float dx = (x - uRightHeadlandX) / 22.0;
-    float dz = (d + 10.0) / 28.0;
-    float falloff = exp(-(dx * dx + dz * dz));
-    float ridge = 0.78 + 0.22 * sin(x * 0.24 - z * 0.2 + uNoiseOffsetZ);
-    height += uRightHeadlandH * falloff * ridge;
-  }
-
   return height;
 }
 `;
@@ -176,10 +140,6 @@ export function createTerrainUniforms(s: ShorelineParams): Record<string, { valu
     uSandbarDepth: { value: s.sandbarDepth },
     uSandbarDist: { value: s.sandbarDist },
     uSandbarWidth: { value: s.sandbarWidth },
-    uLeftHeadlandH: { value: s.leftHeadlandHeight },
-    uLeftHeadlandX: { value: s.leftHeadlandX },
-    uRightHeadlandH: { value: s.rightHeadlandHeight },
-    uRightHeadlandX: { value: s.rightHeadlandX },
     uNoiseOffsetX: { value: s.noiseSeedOffsetX },
     uNoiseOffsetZ: { value: s.noiseSeedOffsetZ },
   };

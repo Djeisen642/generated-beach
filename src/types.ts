@@ -41,10 +41,6 @@ export interface ShorelineParams {
   readonly sandbarDepth: number;
   readonly sandbarDist: number;
   readonly sandbarWidth: number;
-  readonly leftHeadlandHeight: number;
-  readonly leftHeadlandX: number;
-  readonly rightHeadlandHeight: number;
-  readonly rightHeadlandX: number;
   readonly noiseSeedOffsetX: number;
   readonly noiseSeedOffsetZ: number;
 }
@@ -81,7 +77,6 @@ export interface BiomePalette {
   readonly waterShallowColor: string;
   readonly waterDeepColor: string;
   readonly sssColor: string;
-  readonly headlandProminence: number;
 }
 
 export interface WaveRegimePreset {
