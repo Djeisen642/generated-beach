@@ -166,8 +166,7 @@ void main() {
   float runupOffset = swashRunupOffset(x0, uTime, uSwashRunup, wave0, omega0);
   float runupZ  = shoreZ + runupOffset;
   float behindEdge = runupZ - z0;
-  float heightOk   = 1.0 - smoothstep(0.28, 0.78, terrainH);
-  float inSwash    = smoothstep(-0.25, 0.35, behindEdge) * smoothstep(-8.0, -0.4, shoreDist) * heightOk;
+  float inSwash    = smoothstep(-0.25, 0.35, behindEdge) * smoothstep(-8.0, -0.4, shoreDist);
   float swashThick = smoothstep(0.0, 1.8, behindEdge) * 0.044 * clamp(uSwashRunup / 4.0, 0.65, 1.25);
 
   float localTerrain = sampleTerrainHeight(displaced.x, displaced.z);
@@ -182,7 +181,7 @@ void main() {
   float depth = waterY - localTerrain;
   // On the beach, hold the sheet just above the sand for a few metres past the water's edge.
   // The mesh is far coarser than that edge, so the pixels cut it, not the vertices.
-  if (depth < 0.015 && behindEdge > -3.0 && shoreDist > 0.0 && heightOk > 0.1) {
+  if (depth < 0.015 && behindEdge > -3.0 && shoreDist > 0.0) {
     waterY = localTerrain + 0.015; // the drawn sand sits a few mm proud in places
     depth  = 0.015;
   }
