@@ -11,7 +11,10 @@ jobs:
     env:
       PUPPETEER_SKIP_DOWNLOAD: "1"
     steps:
+      # This is a SHA-256 repository: checkout cannot fetch by commit id, only by ref.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
