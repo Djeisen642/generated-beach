@@ -11,10 +11,12 @@ jobs:
     env:
       PUPPETEER_SKIP_DOWNLOAD: "1"
     steps:
-      # This is a SHA-256 repository: checkout cannot fetch by commit id, only by ref.
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref }}
+      # actions/checkout can't fetch a SHA-256 repository, so fetch it by hand.
+      - name: Check out
+        run: |
+          git init -q --object-format=sha256 .
+          git fetch -q --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_REF"
+          git checkout -q FETCH_HEAD
       - uses: actions/setup-node@v4
         with:
           node-version: 22
