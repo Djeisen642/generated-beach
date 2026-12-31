@@ -61,17 +61,11 @@ function bootstrap(): void {
 
   const scene = new THREE.Scene();
   const beachRenderer = createBeachRenderer(canvas, config, profile);
-  const textures = createProceduralTextures(
-    config,
-    beachRenderer.maxAnisotropy,
-    profile,
-  );
+  const textures = createProceduralTextures(config, beachRenderer.maxAnisotropy);
   const terrainUnis = createTerrainUniforms(config.shoreline);
   const initialSize = readViewportSize();
 
-  console.info("[generated-beach] Creating sky...");
   const sky = createSkySystem(scene, beachRenderer.renderer, config, profile);
-  console.info("[generated-beach] Creating terrain...");
   const terrain = createBeachTerrain(
     scene,
     config,
@@ -79,11 +73,6 @@ function bootstrap(): void {
     terrainUnis,
     profile,
   );
-  console.info(
-    `[generated-beach] Terrain mesh bbox:`,
-    terrain.mesh.geometry.boundingBox,
-  );
-  console.info("[generated-beach] Creating ocean...");
   const ocean = createOceanSystem(
     scene,
     config,
@@ -91,19 +80,12 @@ function bootstrap(): void {
     terrainUnis,
     profile,
   );
-  console.info(
-    `[generated-beach] Ocean mesh bbox:`,
-    ocean.mesh.geometry.boundingSphere,
-  );
-  console.info("[generated-beach] Creating props...");
-  const props = createCoastalProps(scene, config, textures, profile);
-  console.info("[generated-beach] Creating camera...");
+  const props = createCoastalProps(scene, config);
   const camera = createBeachCamera(
     config,
     initialSize.width,
     initialSize.height,
   );
-  console.info(`[generated-beach] Camera position:`, camera.camera.position);
   let rafId = 0;
   let elapsed = 0;
   let lastNow = performance.now();

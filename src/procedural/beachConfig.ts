@@ -118,14 +118,8 @@ function buildShoreline(rng: SeededRng, headlandProminence: number): ShorelinePa
   };
 }
 
-function buildProps(rng: SeededRng, palmDensity: number): PropBudget {
-  const maxPalms = Math.round(PROP_LIMITS.palms.max * palmDensity);
+function buildProps(rng: SeededRng): PropBudget {
   return {
-    headlandBoulderCount: rng.int(PROP_LIMITS.headlandBoulders.min, PROP_LIMITS.headlandBoulders.max),
-    pebbleCount: rng.int(PROP_LIMITS.pebbles.min, PROP_LIMITS.pebbles.max),
-    shellCount: rng.int(PROP_LIMITS.shells.min, PROP_LIMITS.shells.max),
-    grassTuftCount: rng.int(PROP_LIMITS.grassTufts.min, PROP_LIMITS.grassTufts.max),
-    palmCount: maxPalms > 0 ? rng.int(Math.min(2, maxPalms), maxPalms) : 0,
     seabirdCount: rng.int(PROP_LIMITS.seabirds.min, PROP_LIMITS.seabirds.max),
   };
 }
@@ -198,13 +192,12 @@ export function generateBeachConfig(
     sunDirection,
     cloudCoverage: rng.range(skyPreset.cloudCoverage.min, skyPreset.cloudCoverage.max),
     windDirection,
-    windSpeed: rng.range(0.65, 1.4) * (waveRegime === 'breezy' ? 1.35 : 1),
     waves: buildWaveStack(rng, wavePreset, baseWaveAngleRad, swashPeriod),
     swashRunup: rng.range(wavePreset.swashRunup.min, wavePreset.swashRunup.max),
     swashPeriod,
     foamIntensity: rng.range(wavePreset.foamIntensity.min, wavePreset.foamIntensity.max),
     shoreline: buildShoreline(rng, biomePalette.headlandProminence),
-    props: buildProps(rng, biomePalette.palmDensity),
+    props: buildProps(rng),
     camera,
   };
 }

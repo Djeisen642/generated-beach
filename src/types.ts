@@ -1,7 +1,6 @@
 export type SkyMood = 'dawn' | 'morning' | 'midday' | 'golden-hour' | 'dusk';
 export type BeachBiome = 'tropical' | 'golden-coast' | 'pacific-cove' | 'chalk-bay';
 export type WaveRegime = 'calm' | 'rolling' | 'breezy' | 'swell';
-export type ShellVariant = 'scallop' | 'conch' | 'spiral';
 export type AudioState = 'muted' | 'active' | 'unsupported';
 
 export interface Vec2 {
@@ -82,12 +81,6 @@ export interface BiomePalette {
   readonly waterShallowColor: string;
   readonly waterDeepColor: string;
   readonly sssColor: string;
-  readonly rockColor: string;
-  readonly rockAccentColor: string;
-  readonly grassBaseColor: string;
-  readonly grassTipColor: string;
-  readonly palmFrondColor: string;
-  readonly palmDensity: number;
   readonly headlandProminence: number;
 }
 
@@ -111,11 +104,6 @@ export interface CameraFraming {
 }
 
 export interface PropBudget {
-  readonly headlandBoulderCount: number;
-  readonly pebbleCount: number;
-  readonly shellCount: number;
-  readonly grassTuftCount: number;
-  readonly palmCount: number;
   readonly seabirdCount: number;
 }
 
@@ -130,7 +118,6 @@ export interface BeachConfig {
   readonly sunDirection: Vec3;
   readonly cloudCoverage: number;
   readonly windDirection: Vec2;
-  readonly windSpeed: number;
   readonly waves: readonly WaveComponent[];
   readonly swashRunup: number;
   readonly swashPeriod: number;

@@ -64,19 +64,8 @@ export function createSkySystem(
   scene.background = new THREE.Color(skyPreset.hazeColor);
 
   const sunLight = new THREE.DirectionalLight(skyPreset.sunColor, skyPreset.sunIntensity);
-  sunLight.position.copy(sunDir).multiplyScalar(RENDER_CONFIG.shadowSunDistance);
+  sunLight.position.copy(sunDir).multiplyScalar(RENDER_CONFIG.sunDistance);
   sunLight.target.position.set(0, 0, 8);
-  sunLight.castShadow = true;
-  sunLight.shadow.mapSize.set(profile.shadowMapSize, profile.shadowMapSize);
-  sunLight.shadow.camera.near = RENDER_CONFIG.shadowCameraNear;
-  sunLight.shadow.camera.far  = RENDER_CONFIG.shadowCameraFar;
-  const half = RENDER_CONFIG.shadowFrustumSize * 0.5;
-  sunLight.shadow.camera.left   = -half;
-  sunLight.shadow.camera.right  =  half;
-  sunLight.shadow.camera.top    =  half;
-  sunLight.shadow.camera.bottom = -half;
-  sunLight.shadow.bias       = RENDER_CONFIG.shadowBias;
-  sunLight.shadow.normalBias = RENDER_CONFIG.shadowNormalBias;
   scene.add(sunLight);
   scene.add(sunLight.target);
 

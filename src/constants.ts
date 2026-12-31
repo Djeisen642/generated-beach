@@ -30,18 +30,10 @@ export const WAVE_REGIMES: readonly WaveRegime[] = [
 ];
 
 export const RENDER_CONFIG = {
-  maxPixelRatio: 2,
-  shadowMapSize: 2048,
-  shadowFrustumSize: 64,
-  shadowCameraNear: 2,
-  shadowCameraFar: 180,
-  shadowSunDistance: 85,
-  shadowBias: -0.00035,
-  shadowNormalBias: 0.03,
   maxDeltaSeconds: 0.05,
-  pmremCubeSize: 256,
   pmremNear: 0.5,
   pmremFar: 900,
+  sunDistance: 85,
 } as const;
 
 export const WORLD_CONFIG = {
@@ -74,25 +66,15 @@ export const WORLD_CONFIG = {
 } as const;
 
 export const MESH_SEGMENTS = {
-  terrainX: 220,
-  terrainZ: 170,
-  oceanX: 240,
-  oceanZ: 210,
   skyWidth: 64,
   skyHeight: 32,
-  rockDetail: 3,
-  boulderDetail: 4,
 } as const;
 
 export const TEXTURE_CONFIG = {
   sandSize: 1024,
   foamSize: 512,
-  rockSize: 512,
-  palmFrondWidth: 256,
-  palmFrondHeight: 512,
   sandRepeatX: 17,
   sandRepeatZ: 10,
-  rockRepeat: 2.2,
   maxAnisotropyCap: 8,
 } as const;
 
@@ -137,14 +119,7 @@ export const SHORELINE_RANGES = {
 } as const;
 
 export const PROP_LIMITS = {
-  headlandBoulders: { min: 10, max: 20 },
-  pebbles: { min: 140, max: 240 },
-  shells: { min: 28, max: 52 },
-  grassTufts: { min: 160, max: 300 },
-  palms: { min: 0, max: 9 },
   seabirds: { min: 2, max: 5 },
-  maxPlacementSlope: 0.42,
-  rockSinkRatio: 0.36,
   seabirdHeightMin: 14,
   seabirdHeightMax: 34,
   seabirdDistanceMin: 42,
@@ -286,12 +261,6 @@ export const BIOME_PALETTES: Readonly<Record<BeachBiome, BiomePalette>> = {
     waterShallowColor: '#48c7bd',
     waterDeepColor: '#06344c',
     sssColor: '#56e2cf',
-    rockColor: '#7a756b',
-    rockAccentColor: '#9d9585',
-    grassBaseColor: '#4d6f3c',
-    grassTipColor: '#8ba15e',
-    palmFrondColor: '#3f7634',
-    palmDensity: 1.0,
     headlandProminence: 0.85,
   },
   'golden-coast': {
@@ -304,12 +273,6 @@ export const BIOME_PALETTES: Readonly<Record<BeachBiome, BiomePalette>> = {
     waterShallowColor: '#3ea8a8',
     waterDeepColor: '#0a2d44',
     sssColor: '#45cbc0',
-    rockColor: '#6e6357',
-    rockAccentColor: '#8f7d69',
-    grassBaseColor: '#5b6c39',
-    grassTipColor: '#a69d5c',
-    palmFrondColor: '#486e33',
-    palmDensity: 0.65,
     headlandProminence: 1.0,
   },
   'pacific-cove': {
@@ -322,12 +285,6 @@ export const BIOME_PALETTES: Readonly<Record<BeachBiome, BiomePalette>> = {
     waterShallowColor: '#3a9096',
     waterDeepColor: '#082438',
     sssColor: '#3ab4b0',
-    rockColor: '#53575c',
-    rockAccentColor: '#757670',
-    grassBaseColor: '#4e6340',
-    grassTipColor: '#889460',
-    palmFrondColor: '#3d6338',
-    palmDensity: 0.2,
     headlandProminence: 1.25,
   },
   'chalk-bay': {
@@ -340,12 +297,6 @@ export const BIOME_PALETTES: Readonly<Record<BeachBiome, BiomePalette>> = {
     waterShallowColor: '#40a8b0',
     waterDeepColor: '#082c42',
     sssColor: '#4bc6c4',
-    rockColor: '#a69f92',
-    rockAccentColor: '#7d776c',
-    grassBaseColor: '#4e673d',
-    grassTipColor: '#8da165',
-    palmFrondColor: '#436e36',
-    palmDensity: 0.55,
     headlandProminence: 1.05,
   },
 };

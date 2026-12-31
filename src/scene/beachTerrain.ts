@@ -92,8 +92,6 @@ export function createBeachTerrain(
 
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = 'beach-terrain';
-  mesh.receiveShadow = true;
-  mesh.castShadow    = false;
   scene.add(mesh);
 
   return {
