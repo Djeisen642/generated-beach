@@ -19,6 +19,7 @@ import {
 import { createSkySystem } from "./scene/sky";
 import "./styles.css";
 import { createProceduralTextures } from "./textures/proceduralTextures";
+import { enableTapFullscreen } from "./ui/fullscreen";
 import { renderWebGLFallback } from "./ui/overlay";
 
 const LAST_MOOD_KEY = "generated-beach:last-mood";
@@ -103,6 +104,7 @@ function bootstrap(): void {
   window.addEventListener("resize", handleResize);
   window.addEventListener("orientationchange", handleResize);
   window.visualViewport?.addEventListener("resize", handleResize);
+  const disableTapFullscreen = enableTapFullscreen(canvas);
 
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) lastNow = performance.now();
@@ -147,6 +149,7 @@ function bootstrap(): void {
     window.removeEventListener("resize", handleResize);
     window.removeEventListener("orientationchange", handleResize);
     window.visualViewport?.removeEventListener("resize", handleResize);
+    disableTapFullscreen();
     props.dispose();
     ocean.dispose();
     terrain.dispose();
