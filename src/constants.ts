@@ -100,11 +100,11 @@ export const CAMERA_CONFIG = {
   maxFovDeg: 74,
   nearPlane: 0.15,
   farPlane: 1100,
-  breathAmpY: 0,
+  breathAmpY: 0.018,
   breathFreqY: 0.22,
-  swayAmpX: 0,
+  swayAmpX: 0.032,
   swayFreqX: 0.095,
-  tiltAmpRad: 0,
+  tiltAmpRad: 0.0022,
   tiltFreq: 0.073,
 } as const;
 
