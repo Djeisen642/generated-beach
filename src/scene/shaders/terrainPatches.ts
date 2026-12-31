@@ -83,7 +83,7 @@ export function patchBeachTerrainMaterial(
       '#include <color_fragment>',
       `#include <color_fragment>
 
-      vec3 surf = swashSurface(vTerrainWorldPos.xz, uTime, uSwashRunup, uSwashWave0, uSwashOmega);
+      vec4 surf = swashSurface(vTerrainWorldPos.xz, uTime, uSwashRunup, uSwashWave0, uSwashOmega);
       surf *= 1.0 - smoothstep(0.28, 0.78, vTerrainWorldPos.y); // nothing climbs the dunes
 
       diffuseColor.rgb = mix(diffuseColor.rgb, uSandWetColor * 0.85, surf.y * 0.85);

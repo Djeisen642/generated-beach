@@ -17,13 +17,13 @@ float boreFoam(vec2 p, float time, vec4 wave0, float omega0, float breakAt) {
   return front * grain * mix(holes, 1.0, smoothstep(0.75, 1.0, front));
 }
 
-// x: foam, y: wet sand, z: the glossy film that is left just after the water goes.
-vec3 swashSurface(vec2 p, float time, float maxRunup, vec4 wave0, float omega0) {
+// x: foam, y: wet sand, z: the glossy film that is left just after the water goes, w: under water.
+vec4 swashSurface(vec2 p, float time, float maxRunup, vec4 wave0, float omega0) {
   float inland = p.y - sampleShorelineZ(p.x);
   // Past the furthest any wave climbs, the sand is dry.
-  if (inland > min(maxRunup * uBigSets.y * 1.4, 8.8) + 0.8) return vec3(0.0);
+  if (inland > min(maxRunup * uBigSets.y * 1.4, 8.8) + 0.8) return vec4(0.0);
   // Well offshore every foam edge is metres away, and the sand is simply under water.
-  if (inland < -4.0) return vec3(0.0, 1.0, 1.0);
+  if (inland < -4.0) return vec4(0.0, 1.0, 1.0, 1.0);
   float cycles = shoreCycles(p.x, time, wave0, omega0);
   float current = swashIndex(p.x, cycles);
   float period = 6.28318530718 / omega0;
@@ -94,6 +94,6 @@ vec3 swashSurface(vec2 p, float time, float maxRunup, vec4 wave0, float omega0) 
   // Old foam still shows through the thin water that runs back over it, but not out to sea.
   float lace = left * (1.0 - covered * 0.4) * smoothstep(-1.0, 0.0, level);
   float foam = clamp(max(max(lip, riding * 0.8), lace) * grain, 0.0, 1.0);
-  return vec3(foam, max(wet, covered), max(gloss, covered));
+  return vec4(foam, max(wet, covered), max(gloss, covered), covered);
 }
 `;
