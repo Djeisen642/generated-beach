@@ -207,6 +207,7 @@ export function generateBeachConfig(seed: number): BeachConfig {
     waves: buildWaveStack(rng, wavePreset, baseWaveAngleRad, swashPeriod),
     swashRunup: rng.range(wavePreset.swashRunup.min, wavePreset.swashRunup.max),
     swashPeriod,
+    bigSets: wavePreset.bigSets,
     foamIntensity: rng.range(wavePreset.foamIntensity.min, wavePreset.foamIntensity.max),
     shoreline: buildShoreline(rng, biomePalette.headlandProminence),
     props: buildProps(rng),

@@ -5,6 +5,7 @@ import {
   generateBeachConfig,
   seedFromQuery,
 } from "./procedural/beachConfig";
+import { secondsToBigSet } from "./procedural/surf";
 import { createTerrainUniforms } from "./procedural/terrainHeight";
 import { createBeachTerrain } from "./scene/beachTerrain";
 import { createBeachCamera } from "./scene/camera";
@@ -92,11 +93,15 @@ function bootstrap(): void {
     initialSize.width,
     initialSize.height,
   );
-  const countFrame = new URLSearchParams(window.location.search).has("fps")
+  const params = new URLSearchParams(window.location.search);
+  const countFrame = params.has("fps")
     ? createFpsCounter(overlayEl, () => beachRenderer.renderer.getPixelRatio())
     : undefined;
   let rafId = 0;
-  let elapsed = 0;
+  // `?big` skips ahead to a set of big waves.
+  let elapsed = params.has("big")
+    ? secondsToBigSet(config.camera.standingX, config.waves[0], config.bigSets)
+    : 0;
   let lastNow = performance.now();
   let disposed = false;
   let contextLost = false;
