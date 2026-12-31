@@ -57,10 +57,14 @@ describe('generateBeachConfig', () => {
     }
   });
 
-  it('keeps primary wave travel fast enough to read as an incoming swell', () => {
+  it('brings the main wave in once per swash period, at shallow-water speed', () => {
     for (const seed of SEEDS) {
-      const primaryWave = generateBeachConfig(seed).waves[0];
-      expect(primaryWave.wavelength / primaryWave.speed).toBeLessThan(7);
+      const { waves, swashPeriod } = generateBeachConfig(seed);
+      const primary = waves[0];
+      expect(primary.wavelength / primary.speed).toBeCloseTo(swashPeriod);
+      expect(swashPeriod).toBeGreaterThan(6);
+      expect(swashPeriod).toBeLessThan(12);
+      expect(primary.speed).toBeCloseTo(Math.sqrt(9.81), 1);
     }
   });
 

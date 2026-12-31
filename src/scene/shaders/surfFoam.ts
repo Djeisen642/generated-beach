@@ -12,7 +12,7 @@ float boreFoam(vec2 p, float time, vec4 wave0, float omega0, float breakAt) {
   float front = min(bore(p.x, offshore, time, wave0, omega0, breakAt).y, 1.0);
   if (front <= 0.001) return 0.0;
   // The bubbles drift in with the water, so holes open without streaking.
-  float holes = foamPatches(vec2(p.x * 2.3, (offshore + time * 1.4) * 2.3), mix(0.68, 0.3, front));
+  float holes = foamPatches(vec2(p.x * 2.3, (offshore + time * 0.4) * 2.3), mix(0.68, 0.3, front));
   float grain = 0.72 + 0.28 * skyNoise(p * 11.0 + time);
   return front * grain * mix(holes, 1.0, smoothstep(0.75, 1.0, front));
 }
