@@ -49,9 +49,12 @@ function buildWaveStack(
   rng: SeededRng,
   preset: WaveRegimePreset,
   baseAngleRad: number,
+  period: number,
 ): readonly WaveComponent[] {
   const baseAmp = rng.range(preset.primaryAmplitude.min, preset.primaryAmplitude.max);
-  const baseLen = rng.range(preset.primaryWavelength.min, preset.primaryWavelength.max);
+  // The main wave crosses the shallows at sqrt(g * h) and arrives once per period.
+  const surfSpeed = Math.sqrt(WORLD_CONFIG.gravity * WORLD_CONFIG.surfDepthMeters);
+  const baseLen = surfSpeed * period;
   const baseSteepness = rng.range(preset.steepness.min, preset.steepness.max);
 
   const waves: WaveComponent[] = [];
@@ -61,12 +64,12 @@ function buildWaveStack(
     const tpl = WAVE_TEMPLATES[i];
     const chopBoost = i >= 2 ? preset.chopScale : 1;
     const angle = baseAngleRad + (tpl.angleSpreadDeg + rng.range(-5, 5)) * DEG_TO_RAD;
-    const wavelength = Math.max(2.4, baseLen * tpl.lengthFactor * rng.range(0.92, 1.08));
+    const jitter = i === 0 ? 1 : rng.range(0.92, 1.08);
+    const wavelength = Math.max(2.4, baseLen * tpl.lengthFactor * jitter);
     const amplitude = baseAmp * tpl.ampFactor * chopBoost * rng.range(0.9, 1.1);
 
-    const k = TWO_PI / wavelength;
-    // Deep-water Airy dispersion, then artistically scaled for natural beach pacing.
-    const speed = Math.sqrt(WORLD_CONFIG.gravity / k) * WORLD_CONFIG.waveSpeedScale;
+    // Shorter waves keep the deep-water ratio to the main one.
+    const speed = surfSpeed * Math.sqrt(baseLen / wavelength);
 
     const rawSteep = Math.min(0.45, baseSteepness * tpl.steepnessFactor);
     const remaining = Math.max(0.02, WORLD_CONFIG.maxGerstnerSum - steepSum);
@@ -185,6 +188,7 @@ export function generateBeachConfig(seed: number): BeachConfig {
   );
   const sunDirection = computeSunDirection(sunElevationDeg, sunAzimuthDeg);
 
+  const swashPeriod = rng.range(wavePreset.swashPeriod.min, wavePreset.swashPeriod.max);
   const baseWaveAngleRad = camera.yawRad + rng.range(-4, 4) * DEG_TO_RAD;
   const windAngleRad = baseWaveAngleRad + rng.range(-24, 24) * DEG_TO_RAD;
   const windDirection: Vec2 = { x: Math.sin(windAngleRad), z: Math.cos(windAngleRad) };
@@ -200,9 +204,9 @@ export function generateBeachConfig(seed: number): BeachConfig {
     sunDirection,
     cloudCoverage: rng.range(skyPreset.cloudCoverage.min, skyPreset.cloudCoverage.max),
     windDirection,
-    waves: buildWaveStack(rng, wavePreset, baseWaveAngleRad),
+    waves: buildWaveStack(rng, wavePreset, baseWaveAngleRad, swashPeriod),
     swashRunup: rng.range(wavePreset.swashRunup.min, wavePreset.swashRunup.max),
-    swashPeriod: rng.range(wavePreset.swashPeriod.min, wavePreset.swashPeriod.max),
+    swashPeriod,
     foamIntensity: rng.range(wavePreset.foamIntensity.min, wavePreset.foamIntensity.max),
     shoreline: buildShoreline(rng, biomePalette.headlandProminence),
     props: buildProps(rng),

@@ -88,7 +88,6 @@ export interface BiomePalette {
 export interface WaveRegimePreset {
   readonly id: WaveRegime;
   readonly primaryAmplitude: { readonly min: number; readonly max: number };
-  readonly primaryWavelength: { readonly min: number; readonly max: number };
   readonly steepness: { readonly min: number; readonly max: number };
   readonly chopScale: number;
   readonly foamIntensity: { readonly min: number; readonly max: number };
