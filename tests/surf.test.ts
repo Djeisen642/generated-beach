@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { WORLD_CONFIG } from '../src/constants';
+import { WAVE_REGIME_PRESETS, WORLD_CONFIG } from '../src/constants';
 import { generateBeachConfig } from '../src/procedural/beachConfig';
 import {
+  bigness,
+  secondsToBigSet,
   shoreCycles,
   swashRunup,
   swashShape,
@@ -12,6 +14,7 @@ import {
 } from '../src/procedural/surf';
 
 const SEEDS = [1, 42, 999999, 0xdeadbeef];
+const { calm, swell } = WAVE_REGIME_PRESETS;
 const uprush = 1 - WORLD_CONFIG.swashBackwashShare;
 const climbed = (from: number, to: number) => swashShape(to) - swashShape(from);
 
@@ -57,13 +60,33 @@ describe('incoming waves', () => {
 });
 
 describe('wave to wave variety', () => {
-  const sizes = Array.from({ length: 200 }, (_, index) => waveSize(index));
+  const sizes = Array.from({ length: 200 }, (_, index) => waveSize(index, swell.bigSets));
 
-  it('mixes small waves with the occasional big one', () => {
+  it('mixes small waves with the occasional much bigger one', () => {
     expect(Math.min(...sizes)).toBeLessThan(0.75);
-    const big = sizes.filter((size) => size > 1.25).length;
-    expect(big).toBeGreaterThan(5);
-    expect(big).toBeLessThan(60);
+    const big = sizes.filter((size) => size > 1.6).length;
+    expect(big).toBeGreaterThan(10);
+    expect(big).toBeLessThan(45);
+  });
+
+  it('brings big sets at uneven intervals, more often and bigger on a rough sea', () => {
+    const peaks = (preset: typeof swell) =>
+      Array.from({ length: 600 }, (_, i) => i).filter((i) => bigness(i, preset.bigSets) === 1);
+    const gaps = peaks(swell).slice(1).map((peak, i) => peak - peaks(swell)[i]);
+    expect(new Set(gaps).size).toBeGreaterThan(5);
+    expect(peaks(swell).length).toBeGreaterThan(peaks(calm).length);
+    expect(waveSize(peaks(swell)[0], swell.bigSets)).toBeGreaterThan(
+      waveSize(peaks(calm)[0], calm.bigSets),
+    );
+  });
+
+  it('can start just ahead of a big set', () => {
+    for (const seed of SEEDS) {
+      const { waves, bigSets } = generateBeachConfig(seed);
+      const cycles = shoreCycles(2, secondsToBigSet(2, waves[0], bigSets), waves[0]);
+      expect(bigness(Math.round(cycles + 1.5), bigSets)).toBeGreaterThan(0);
+      expect(bigness(Math.floor(cycles), bigSets)).toBe(0);
+    }
   });
 
   it('does not fall into a short loop', () => {
@@ -82,15 +105,15 @@ describe('wave to wave variety', () => {
   it('lands each wave while the one before is still draining', () => {
     for (let index = 1; index < 50; index += 1) {
       const landing = index + waveDelay(index);
-      expect(waveRunup(index - 1, landing)).toBeGreaterThan(0.1);
-      expect(swashRunup(landing)).toBeGreaterThan(0.1);
+      expect(waveRunup(index - 1, landing, swell.bigSets)).toBeGreaterThan(0.1);
+      expect(swashRunup(landing, swell.bigSets)).toBeGreaterThan(0.1);
     }
   });
 
   it('never jumps as one wave hands over to the next', () => {
-    let previous = swashRunup(0);
+    let previous = swashRunup(0, swell.bigSets);
     for (let cycles = 0.001; cycles < 60; cycles += 0.001) {
-      const now = swashRunup(cycles);
+      const now = swashRunup(cycles, swell.bigSets);
       expect(Math.abs(now - previous)).toBeLessThan(0.02);
       previous = now;
     }

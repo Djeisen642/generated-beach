@@ -109,6 +109,16 @@ void main() {
     float sinP = sin(phase);
     float cosP = cos(phase);
 
+    // A big wave stands taller on its way in, not only once it breaks. Troughs stay as they were.
+    float crest = 0.0;
+    float foamOnset = bOnset;
+    if (i == 0) {
+      float cycles = (0.25 * TWO_PI - phase) / TWO_PI; // whole at each crest
+      float n = floor(cycles);
+      crest = uBigSets.z * mix(bigness(n), bigness(n + 1.0), smoothstep(0.0, 1.0, fract(cycles)));
+      foamOnset = smoothstep(uBreakerGamma * 0.62, uBreakerGamma * 1.18, bIdx * (1.0 + crest));
+    }
+
     // Track the primary wave phase relative to crest (sinP == 1 at crest peak).
     // Foam should live at the BACK of the crest: just past the peak, sinP slightly declining.
     if (i == 0) crestPhase0 = sinP;
@@ -119,18 +129,19 @@ void main() {
     float hOff = qEff * amp * cosP;
     displaced.x += dir.x * hOff;
     displaced.z += dir.y * hOff;
-    displaced.y += amp * sinP;
+    displaced.y += amp * sinP * (1.0 + crest * max(sinP, 0.0));
+    float steepness = amp * (1.0 + 2.0 * crest * max(sinP, 0.0)); // slope of that shape
 
     // Jacobian fold accumulation — high fold = crest crumbling.
     float fold = qEff * kEff * amp * sinP;
     totalFold += fold;
 
     if (i < 2) {
-      breakPeak = max(breakPeak, bOnset * smoothstep(0.3, 0.9, sinP) * (i == 0 ? 1.0 : 0.6));
+      breakPeak = max(breakPeak, foamOnset * smoothstep(0.3, 0.9, sinP) * (i == 0 ? 1.0 : 0.6));
     }
 
-    tangent    += vec3(-dir.x * dir.x * qEff * kEff * amp * sinP, dir.x * kEff * amp * cosP, -dir.x * dir.y * qEff * kEff * amp * sinP);
-    bitangent  += vec3(-dir.x * dir.y * qEff * kEff * amp * sinP, dir.y * kEff * amp * cosP, -dir.y * dir.y * qEff * kEff * amp * sinP);
+    tangent    += vec3(-dir.x * dir.x * qEff * kEff * amp * sinP, dir.x * kEff * steepness * cosP, -dir.x * dir.y * qEff * kEff * amp * sinP);
+    bitangent  += vec3(-dir.x * dir.y * qEff * kEff * amp * sinP, dir.y * kEff * steepness * cosP, -dir.y * dir.y * qEff * kEff * amp * sinP);
   }
 
   // The broken wave: a step of white water running from the break point to the sand.

@@ -1,7 +1,7 @@
 // How the surf moves: crests travel to the shoreline, then run up the sand and drain back.
 // The GLSL below mirrors the TypeScript.
 import { WORLD_CONFIG } from '../constants';
-import type { WaveComponent } from '../types';
+import type { BigSets, WaveComponent } from '../types';
 
 const TWO_PI = Math.PI * 2;
 const BACKWASH = WORLD_CONFIG.swashBackwashShare;
@@ -49,15 +49,38 @@ function draw(index: number, salt: number): number {
   return fract(Math.sin(wrapped * 12.9898 + salt * 78.233) * 43758.5453);
 }
 
+const mod = (v: number, n: number): number => v - Math.floor(v / n) * n;
+
+/**
+ * 0 to 1: how far this wave belongs to a big set. One set of three lands somewhere in every
+ * stretch of span waves, so the wait between sets varies. It uses only whole numbers,
+ * so the CPU and GPU agree on which waves they are.
+ */
+export function bigness(index: number, { span }: BigSets): number {
+  const block = Math.floor(index / span);
+  const b = mod(block, 101);
+  const first = 1 + mod(mod(b * b * 37 + b * 11 + 5, 101), span - 3);
+  return [0.65, 1, 0.45][index - block * span - first] ?? 0;
+}
+
+/** Elapsed time that puts the next big set just offshore of x. */
+export function secondsToBigSet(x: number, wave: WaveComponent, sets: BigSets): number {
+  let index = 2;
+  while (bigness(index, sets) === 0) index += 1;
+  const period = wave.wavelength / wave.speed;
+  return Math.max(0, (index - 1.5 - shoreCycles(x, 0, wave)) * period);
+}
+
 /**
  * How far this wave climbs relative to a typical one. Heights follow a Rayleigh draw, and a slow
  * swell in the index groups the bigger ones into sets of about three.
  */
-export function waveSize(index: number): number {
+export function waveSize(index: number, sets: BigSets): number {
   const height = Math.sqrt(-Math.log(Math.max(1 - draw(index, 1), 0.02))) / 0.886;
   const set = 1 + 0.24 * Math.sin(index * 0.9) + 0.12 * Math.sin(index * 0.37 + 2);
   // Run-up grows with about the square root of wave height.
-  return Math.max(0.6, Math.min(1.45, Math.sqrt((0.3 + 0.7 * height) * set)));
+  const typical = Math.max(0.6, Math.min(1.45, Math.sqrt((0.3 + 0.7 * height) * set)));
+  return typical + (sets.size - typical) * bigness(index, sets);
 }
 
 /** Each wave reaches the sand a little early or late, in cycles. */
@@ -66,18 +89,18 @@ export function waveDelay(index: number): number {
 }
 
 /** Run-up of one wave: zero before it lands and after it has drained. */
-export function waveRunup(index: number, cycles: number): number {
+export function waveRunup(index: number, cycles: number, sets: BigSets): number {
   const start = index + waveDelay(index);
   const duration = (index + 1 + waveDelay(index + 1) - start) * WORLD_CONFIG.swashOverlap;
   const since = (cycles - start) / duration;
-  return since <= 0 || since >= 1 ? 0 : swashShape(since) * waveSize(index);
+  return since <= 0 || since >= 1 ? 0 : swashShape(since) * waveSize(index, sets);
 }
 
 /** Water's edge at a moment, where 1 is the top of a typical wave. */
-export function swashRunup(cycles: number): number {
+export function swashRunup(cycles: number, sets: BigSets): number {
   let index = Math.floor(cycles);
   if (cycles < index + waveDelay(index)) index -= 1;
-  return Math.max(waveRunup(index, cycles), waveRunup(index - 1, cycles));
+  return Math.max(waveRunup(index, cycles, sets), waveRunup(index - 1, cycles, sets));
 }
 
 export function breakDistance(amplitude: number): number {
@@ -94,6 +117,7 @@ const float SWASH_UPRUSH = 1.0 - SWASH_BACKWASH;
 const float SHOAL_BUNCHING = ${glsl(shoalBunching)};
 const float SHOAL_REACH = ${glsl(shoalReachMeters)};
 const float SWASH_OVERLAP = ${glsl(WORLD_CONFIG.swashOverlap)};
+uniform vec3 uBigSets; // span, size, crest
 
 float swashShape(float sinceArrival) {
   float a = fract(sinceArrival);
@@ -119,10 +143,25 @@ float waveDraw(float index, float salt) {
   return fract(sin(mod(index, 997.0) * 12.9898 + salt * 78.233) * 43758.5453);
 }
 
+float wholeMod(float v, float n) {
+  return v - n * floor((v + 0.5) / n); // safe where v is a whole multiple of n
+}
+
+float bigness(float index) {
+  float span = uBigSets.x;
+  float block = floor((index + 0.5) / span);
+  float b = wholeMod(block, 101.0);
+  float first = 1.0 + wholeMod(wholeMod(b * b * 37.0 + b * 11.0 + 5.0, 101.0), span - 3.0);
+  float place = index - block * span - first;
+  if (abs(place) < 0.5) return 0.65;
+  if (abs(place - 1.0) < 0.5) return 1.0;
+  return abs(place - 2.0) < 0.5 ? 0.45 : 0.0;
+}
+
 float waveSize(float index) {
   float height = sqrt(-log(max(1.0 - waveDraw(index, 1.0), 0.02))) / 0.886;
   float set = 1.0 + 0.24 * sin(index * 0.9) + 0.12 * sin(index * 0.37 + 2.0);
-  return clamp(sqrt((0.3 + 0.7 * height) * set), 0.6, 1.45);
+  return mix(clamp(sqrt((0.3 + 0.7 * height) * set), 0.6, 1.45), uBigSets.y, bigness(index));
 }
 
 // Tongues of water that run ahead of or behind their neighbours. New for every wave.

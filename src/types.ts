@@ -79,7 +79,18 @@ export interface BiomePalette {
   readonly sssColor: string;
 }
 
+/** The occasional set of bigger waves: rougher seas get them bigger and more often. */
+export interface BigSets {
+  /** One set lands somewhere in every stretch of this many waves. */
+  readonly span: number;
+  /** Run-up of the biggest wave in a set, against a typical wave's. */
+  readonly size: number;
+  /** How much higher its crest stands on the way in, as a share. */
+  readonly crest: number;
+}
+
 export interface WaveRegimePreset {
+  readonly bigSets: BigSets;
   readonly id: WaveRegime;
   readonly primaryAmplitude: { readonly min: number; readonly max: number };
   readonly steepness: { readonly min: number; readonly max: number };
@@ -116,6 +127,7 @@ export interface BeachConfig {
   readonly waves: readonly WaveComponent[];
   readonly swashRunup: number;
   readonly swashPeriod: number;
+  readonly bigSets: BigSets;
   readonly foamIntensity: number;
   readonly shoreline: ShorelineParams;
   readonly props: PropBudget;

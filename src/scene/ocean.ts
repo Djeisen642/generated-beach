@@ -101,6 +101,9 @@ export function createOceanSystem(
     uGravity: { value: WORLD_CONFIG.gravity },
     uBreakerGamma: { value: WORLD_CONFIG.breakerGamma },
     uBreakAt: { value: breakDistance(config.waves[0].amplitude) },
+    uBigSets: {
+      value: new THREE.Vector3(config.bigSets.span, config.bigSets.size, config.bigSets.crest),
+    },
     uWavesA: { value: wavesA },
     uWavesB: { value: wavesB },
     uSunDir: {
@@ -161,7 +164,7 @@ export function createOceanSystem(
     (uniforms.uTime as { value: number }).value = t;
 
     const fBreak = wavePhase(focalX, breakDistance(w0.amplitude), t, w0);
-    const runup = Math.min(1, swashRunup(shoreCycles(focalX, t, w0)));
+    const runup = Math.min(1, swashRunup(shoreCycles(focalX, t, w0), config.bigSets));
     const swellEnergy = Math.max(0, Math.min(1, 0.5 + 0.42 * Math.sin(fBreak)));
     const breakEnergy = Math.max(
       0,

@@ -17,6 +17,9 @@ export function patchBeachTerrainMaterial(
     ...sharedTerrainUniforms,
     uTime: { value: 0 },
     uSwashRunup: { value: config.swashRunup },
+    uBigSets: {
+      value: new THREE.Vector3(config.bigSets.span, config.bigSets.size, config.bigSets.crest),
+    },
     uSwashWave0: {
       value: new THREE.Vector4(
         primaryWave.dirX,
