@@ -4,11 +4,13 @@ These references informed the beach's wave motion, water reflections, and sand t
 
 ## Incoming waves and shoreline motion
 
-For a travelling wave with phase `k · x - ωt`, a fixed crest advances in the direction of its wave vector as time increases. The direction must be checked against the camera and shoreline in world space; a surface that only changes color or noise can look animated without conveying shoreward travel.
+A crest moves toward the shore only if phase rises monotonically in the direction of travel. Multiplying a depth-dependent wavenumber by world position breaks this: the depth gradient dominates and crests can stall or run backwards over a sandbar. The scene therefore measures phase from the shoreline, with a shoaling term that only ever increases, so crests bend to the coast, slow and bunch as they arrive. A broken wave then travels in as a bore from the break point, and the run-up starts as it reaches the sand.
 
-Wave height and period are separate design controls. Moderate-height waves can still feel active when their crests and swash have clear, phase-consistent motion. In shallow water, waves change as depth decreases and eventually break; the beach run-up should read as the continuation of the incoming crest, not as an independently moving texture.
+On a sloping beach the shoreline moves almost ballistically under gravity: the uprush starts fast and slows to a stop, and the backwash starts from rest and speeds up. In the field the backwash also takes longer than the uprush (about 20 to 40 percent) and is slower at its peak. The swash uses two parabolas with a 43/57 split of the wave period.
 
-The current scene keeps the dominant wave direction shoreward, uses a faster phase cadence without increasing wave height, and phase-aligns the shoreline run-up peak to the primary crest at a reference breaker distance. The swash envelope accounts for the falling phase: it rises quickly on approach and holds more of its run-up during the longer retreat. Compare frames from the same seed over time when checking travel direction; a single screenshot cannot establish motion.
+The leading edge is uneven along the beach, so tongues of water arrive at slightly different times and reach different heights. Foam rides the front on the way up; on the way down it opens into holes, some is stranded on the sand and fades over a few seconds (open-ocean whitecap foam decays with time constants of roughly 2 to 5 s), and a thin line marks the highest reach. Sand left behind loses its gloss quickly and stays dark for longer.
+
+Compare frames from the same seed over time when checking motion; a single screenshot cannot establish it.
 
 ## Sunlight and water reflections
 
@@ -23,6 +25,11 @@ Sand should be represented at several spatial scales: broad color variation, med
 Wet sand also needs to respond to the moving swash boundary. Darkening alone can look like a stain; a modest reduction in roughness near the advancing waterline helps signal a thin reflective film. The wet region should share the water's run-up phase so the shoreline does not appear detached from the wave.
 
 ## References
+
+- Coastal Wiki, [“Swash”](https://www.coastalwiki.org/wiki/Swash). Ballistic run-up and backwash duration.
+- Wikipedia, [“Swash”](https://en.wikipedia.org/wiki/Swash). Uprush and backwash velocity through each phase.
+- D. Pritchard and A. J. Hogg, [“On the transport of suspended sediment by a swash event on a plane beach”](https://people.maths.bris.ac.uk/~maajh/PDFPapers/CoastalSwash.pdf). Shen and Meyer shoreline trajectory.
+- A. Callaghan et al., [“Observed variation in the decay time of oceanic whitecap foam”](https://data-ww3.ifremer.fr/BIB/Callaghan_etal_JGR2012.pdf), *JGR*, 2012. Foam decay times.
 
 - Mark Finch, [“Effective Water Simulation from Physical Models”](https://developer.nvidia.com/gpugems/gpugems/part-i-natural-effects/chapter-1-effective-water-simulation-physical-models), *GPU Gems*, Chapter 1. Practical wave-surface modeling and reflection techniques.
 - C. Cox and W. Munk, [“Measurement of the Roughness of the Sea Surface from Photographs of the Sun’s Glitter”](https://doi.org/10.1364/JOSA.44.000838), *Journal of the Optical Society of America* 44(11), 838–850 (1954). Empirical sea-surface slope distributions and sun-glitter behavior.

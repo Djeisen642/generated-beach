@@ -1,6 +1,11 @@
 import * as THREE from "three";
 import { WORLD_CONFIG } from "../constants";
-import { sampleShorelineZ } from "../procedural/terrainHeight";
+import {
+  breakDistance,
+  cyclesSinceArrival,
+  swashShape,
+  wavePhase,
+} from "../procedural/surf";
 import type { ProceduralTextureSet } from "../textures/proceduralTextures";
 import type { BeachConfig, WaveAudioFrame } from "../types";
 import type { QualityProfile } from "./deviceProfile";
@@ -59,34 +64,6 @@ function buildOceanGeometry(segX: number, segZ: number): THREE.BufferGeometry {
   return geo;
 }
 
-export function swashShapeCpu(phaseRad: number): number {
-  const twoPi = Math.PI * 2;
-  const c = (((phaseRad / twoPi) % 1) + 1) % 1;
-  const ss = (e0: number, e1: number, v: number) => {
-    const t = Math.max(0, Math.min(1, (v - e0) / (e1 - e0)));
-    return t * t * (3 - 2 * t);
-  };
-  return (
-    Math.pow(
-      Math.max(
-        0,
-        ss(0, WORLD_CONFIG.swashPeakCycle, c) *
-          (1 - ss(WORLD_CONFIG.swashPeakCycle, 0.98, c)),
-      ),
-      WORLD_CONFIG.swashEnvelopePower,
-    ) * 1.48
-  );
-}
-
-export function swashPhaseOffsetCpu(waveNumber: number, dirX: number, dirZ: number): number {
-  const directionLength = Math.hypot(dirX, dirZ);
-  return (
-    WORLD_CONFIG.swashPeakCycle * Math.PI * 2 -
-    Math.PI / 2 -
-    waveNumber * (dirZ / directionLength) * WORLD_CONFIG.swashBreakerDistance
-  );
-}
-
 export function createOceanSystem(
   scene: THREE.Scene,
   config: BeachConfig,
@@ -122,6 +99,7 @@ export function createOceanSystem(
     uFoamIntensity: { value: config.foamIntensity },
     uGravity: { value: WORLD_CONFIG.gravity },
     uBreakerGamma: { value: WORLD_CONFIG.breakerGamma },
+    uBreakAt: { value: breakDistance(config.waves[0].amplitude) },
     uWavesA: { value: wavesA },
     uWavesB: { value: wavesB },
     uSunDir: {
@@ -175,23 +153,13 @@ export function createOceanSystem(
   scene.add(mesh);
 
   const w0 = config.waves[0];
-  const k0 = (Math.PI * 2) / w0.wavelength;
-  const omega0 = w0.speed * k0;
   const focalX = config.camera.standingX;
-  const shoreZ = sampleShorelineZ(focalX, config);
 
   const update = (t: number): WaveAudioFrame => {
     (uniforms.uTime as { value: number }).value = t;
 
-    const breakZ = shoreZ - WORLD_CONFIG.swashBreakerDistance;
-    const fBreak =
-      k0 * (w0.dirX * focalX + w0.dirZ * breakZ) - omega0 * t + w0.phase;
-    const phaseOffset = swashPhaseOffsetCpu(k0, w0.dirX, w0.dirZ);
-    const pShore1 =
-      k0 * (w0.dirX * focalX + w0.dirZ * shoreZ) - omega0 * t + w0.phase + phaseOffset;
-
-    const swash = Math.min(1.35, swashShapeCpu(pShore1) * 0.78);
-    const runup = swash / 1.35;
+    const fBreak = wavePhase(focalX, breakDistance(w0.amplitude), t, w0);
+    const runup = swashShape(cyclesSinceArrival(focalX, t, w0));
     const swellEnergy = Math.max(0, Math.min(1, 0.5 + 0.42 * Math.sin(fBreak)));
     const breakEnergy = Math.max(
       0,
